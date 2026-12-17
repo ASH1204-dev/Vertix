@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!requirements-hosted.txt
+!vertix/
+vertix/**
+!vertix/*.py

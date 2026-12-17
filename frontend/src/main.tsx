@@ -1,0 +1,15 @@
+import '@fontsource-variable/archivo'
+import '@fontsource-variable/plus-jakarta-sans'
+import '@fontsource-variable/newsreader/standard-italic.css'
+import '@fontsource/ibm-plex-mono/latin-400.css'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import 'lenis/dist/lenis.css'
+import './styles/base.css'
+import './styles/landing.css'
+import './styles/workspace.css'
+import './styles/experience.css'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import { App } from './App'
+
+createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>)

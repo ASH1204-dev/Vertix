@@ -1,0 +1,45 @@
+.living-print,.high-clouds,.living-print canvas,.afterglow,.horizon::after { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.horizon::after {
+  content:''; z-index:-1;
+  background:radial-gradient(ellipse 34% 44% at 50% 56%,#151622b5 0%,#181c295e 47%,transparent 100%);
+}
+.afterglow { opacity:.035; background:radial-gradient(ellipse 72% 31% at 34% 55%,#e0b4b2,transparent); }
+.high-clouds { transform:translateY(var(--sky-lift,0)); mask:url(#high-sky); }
+.drift { position:absolute; background:url('/art/sakura/veil.webp') center/100% 100% no-repeat; }
+.cirrus { width:64%; height:34%; right:9%; top:11%; rotate:-8deg; opacity:.17; }
+.stratus { width:58%; height:26%; left:-6%; top:33%; rotate:3deg; opacity:.1; }
+.summit { width:46%; height:14%; right:-7%; top:38.5%; rotate:-4deg; opacity:.12; }
+.foothills { width:55%; height:27%; right:9%; top:56%; opacity:.32; rotate:-4deg; }
+.valley { width:81%; height:29%; left:0; top:63%; opacity:.22; scale:-1 1; }
+.bough { position:absolute; width:min(25vw,46svh); overflow:visible; pointer-events:none; }
+.living-print .bough { filter:saturate(.78) brightness(.85); }
+.west { left:-.45%; top:0; }
+.east { right:-10%; top:0; transform:scaleX(-1) rotate(10deg); }
+.margin-branch { position:absolute; width:12vw; top:3vw; right:0; pointer-events:none; }
+.margin-branch .bough { width:180%; top:0; right:-14%; transform:rotate(-55deg); filter:brightness(.8) saturate(.8); }
+.margin-branch .bough [data-joint=branch] > path { display:none; }
+@media (max-width:1060px) {
+  .bough { width:26vw; }
+  .west { top:8%; left:-3%; }
+  .east { top:11%; right:-9%; }
+  .margin-branch { display:none; }
+  .horizon { background-size:135% 100%; background-position:83% center; }
+}
+@media (max-width:767px) {
+  .bough { width:min(37vw,166px); }
+  .west { top:calc(var(--mast-height) - 10px); left:-4%; }
+  .east { top:calc(var(--mast-height) - 18px); right:-10%; }
+  .horizon { background-size:auto 69%; background-position:89% bottom; }
+  .living-print { background:linear-gradient(#232a32 0% 31%,#232a32bb 40%,transparent 67%); }
+  .horizon::after { background:radial-gradient(ellipse 70% 32% at 50% 49%,#171a24b3,transparent); }
+  .cirrus { width:120%; height:20%; }
+  .summit { width:89%; height:11%; right:-22%; top:56%; }
+  .foothills { top:66%; width:82%; }
+  .valley { top:70%; }
+  /* Keep moving mist in the narrow gap above the two rows of tabs. */
+  .summit ~ .foothills { top:65%; height:16%; right:0; }
+  .summit ~ .valley { top:64%; height:22%; width:100%; }
+}
+@media (min-width:768px) and (max-height:560px) {
+  .bough { width:22vw; }
+}

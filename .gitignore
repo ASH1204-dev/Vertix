@@ -221,3 +221,51 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frontend
+frontend/node_modules/
+frontend/test-results/
+frontend/playwright-report/
+# Local design reviews and recordings. Public documentation uses docs/screenshots.
+frontend/review/
+*.tsbuildinfo
+
+
+# Local integration configuration
+.env.*
+*.env
+.envrc.*
+!.env.example
+!backend/.env.online.example
+.vercel/
+.supabase/
+.netrc
+_netrc
+.npmrc
+*.pgpass
+.pgpass
+pgpass.conf
+*.dump
+*.sql.gz
+*.sqlite*.bak
+*.db.bak
+*.jks
+*.p8
+id_rsa
+id_ed25519
+service-account*.json
+credentials.json
+storageState.json
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.pem
+*.key
+*.p12
+*.pfx
+frontend/playwright/.auth/
+supabase/.temp/
+supabase/.branches/

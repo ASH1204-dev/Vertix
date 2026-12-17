@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: vertix-api
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: VERTIX_MODE
+        value: online
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: VERTIX_ONLINE_PROCESSING_ENABLED
+        value: "false"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: VERTIX_FRONTEND_ORIGIN
+        sync: false
+      - key: VERTIX_PUBLIC_HOST
+        sync: false
+      - key: VERTIX_SUPABASE_URL
+        sync: false
+      - key: VERTIX_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VERTIX_SUPABASE_STORAGE_SECRET
+        sync: false
+      - key: VERTIX_HOSTED_DATABASE_URL
+        sync: false
