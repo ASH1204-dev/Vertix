@@ -1,62 +1,26 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowRight, Copy, Pencil, Check, Upload, Layers } from 'lucide-react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowDownToLine, ArrowRight, Pencil, Check, Upload, Layers } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { demoMode } from '../services/workspace'
+import { categories } from '../components/ArchiveTabs'
+import { examples, invoiceKeys, invoiceValue, SamplePage } from './DeskSamples'
+import './sampleDesk.css'
 import { useExperience } from '../hooks/experience'
-import { fieldLabels, sampleDocuments } from '../fixtures/samples'
+import { sampleDocuments } from '../fixtures/samples'
 import { usePreferences } from '../hooks/Preferences'
 import { validateInvoice } from '../services/validation'
-import type { FieldName, Fields } from '../services/contracts'
+import type { Fields } from '../services/contracts'
 import { DocumentPreview } from './DocumentPreview'
+import { useGlide, useTiming } from '../hooks/motion'
+import { Swap, CopyIcon, notify } from '../components/Motion'
 import { gsap } from './flip'
 import { downloadJson } from './organizeText'
 
-const example = sampleDocuments[0]
-const defaults = example.fields!
-const keys = Object.keys(fieldLabels) as FieldName[]
 const stages = ['Upload', 'Extract', 'Download']
 const symbols = [Upload, Layers, ArrowDownToLine]
-const money = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' })
-
 function Stages({ stage, select }: { stage: number; select: (stage: number) => void }) {
-  const track = useRef<HTMLDivElement>(null)
+  const track = useGlide(stage)
   const sakura = useExperience() === 'sakura'
-  const { reduced, preferences } = usePreferences()
-  const edges = useRef({ left: 0, right: 0 })
-  useLayoutEffect(() => {
-    const group = track.current!
-    const line = group.querySelector('i')!
-    const current = edges.current
-    const motion = !reduced && preferences.motion !== 'subtle'
-    function measure(animate: boolean) {
-      const box = group.querySelectorAll('span')[stage].getBoundingClientRect()
-      const left = box.left - group.getBoundingClientRect().left - 2
-      const right = left + box.width + 4
-      const maxWidth = Math.max(current.right - current.left, box.width + 4) + 18
-      const forward = left > current.left
-      const paint = () => {
-        const width = Math.max(1, Math.min(maxWidth, current.right - current.left))
-        line.style.transform = 'translateX(' + current.left + 'px) scaleX(' + width + ')'
-      }
-      gsap.killTweensOf(current)
-      if (!animate || !motion || current.right === 0) {
-        Object.assign(current, { left, right })
-        paint()
-        return
-      }
-      const timing = { duration:.29, ease:'power3.out', onUpdate:paint }
-      gsap.to(current, { left, delay: forward ? .035 : 0, ...timing })
-      gsap.to(current, { right, delay: forward ? 0 : .035, ...timing })
-    }
-    measure(true)
-    let initial = true
-    const observer = new ResizeObserver(() => {
-      if (!initial) measure(false)
-      initial = false
-    })
-    observer.observe(group)
-    group.querySelectorAll('span').forEach(label => observer.observe(label))
-    return () => { observer.disconnect(); gsap.killTweensOf(current) }
-  }, [stage, reduced, preferences.motion, sakura])
-
   return <div ref={track} className="stages" role="group" aria-label="Example steps">
     {stages.map((label, index) => {
       const Icon = symbols[index]
@@ -67,95 +31,183 @@ function Stages({ stage, select }: { stage: number; select: (stage: number) => v
   </div>
 }
 
-type Props = { stage: number; setStage: (stage: number) => void; onExample: () => void }
+type Props = { category:number; onExample:() => void; onUpload:() => void; uploadButton:ReactNode; busy:boolean; transferring:boolean; uploadError:ReactNode }
 
-export function SampleDesk({ stage, setStage, onExample }: Props) {
-  const [fields, setFields] = useState<Fields>(defaults)
-  const [draft, setDraft] = useState<Fields>()
+export function SampleDesk(props:Props) {
+  // Keep the editable invoice independent of the currently displayed source.
+  const [fields,setFields] = useState<Fields>(sampleDocuments[0].fields!)
+  const [draft,setDraft] = useState<Fields>()
+  return <Desk key={props.category} {...props} fields={fields} setFields={setFields}
+    draft={props.category === 0 ? draft : undefined} setDraft={setDraft} />
+}
+
+function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploadError,fields,setFields,draft,setDraft }: Props & {
+  fields:Fields; setFields:(value:Fields) => void; draft?:Fields; setDraft:(value?:Fields) => void
+}) {
+  const [stage,setStage] = useState(1)
+  const [hovered,setHovered] = useState<string>()
+  const [focused,setFocused] = useState<string>()
+  const highlight = hovered ?? focused
+  const [feedback,setFeedback] = useState('')
+  const desk = useRef<HTMLDivElement>(null)
+  const [destination,setDestination] = useState<string>()
+  const { reduced, preferences } = usePreferences()
+  const { duration, ease } = useTiming()
+  const example = examples[category]
+  const type = categories[category].label.toLowerCase()
+  const invoice = category === 0
   const issues = draft ? validateInvoice(draft) : []
-  const [highlight, setHighlight] = useState<FieldName>()
-  const [feedback, setFeedback] = useState('')
-  const { reduced } = usePreferences()
-  const content = useRef<HTMLDivElement>(null)
+  const source = { kind:'sample' as const, id:'demo-' + type, name:example.name,
+    status:'Ready' as const, added:'2026-06-30', reviews:[] }
+  const filename = invoice ? 'vertix-example.json' : 'vertix-' + type + '-example.json'
+  const output = { source:'synthetic_demo', type, fields:invoice ? fields : example.data }
+  const rows = invoice ? example.rows.map((row,i) => {
+    const key = invoiceKeys[i]
+    return { ...row, value:invoiceValue(key,fields[key]), raw:fields[key] }
+  }) : example.rows.map(row => ({ ...row, raw:row.value }))
 
-  function select(next: number) {
-    setHighlight(undefined)
+  function select(next:number) {
+    setHovered(undefined)
+    setFocused(undefined)
     setFeedback('')
     setStage(next)
   }
   useLayoutEffect(() => {
-    if (reduced || !content.current) return
-    const tween = gsap.from(content.current.querySelectorAll('h3, .sample-field, p'), {
-      y: 6, clipPath:'inset(0 0 100% 0)', duration:.32, stagger:.035, ease:'power2.out', clearProps:'transform,clipPath',
+    if (reduced || desk.current?.closest('[data-constrained]')) return
+    const nodes = desk.current!.querySelectorAll('.preview-media, .sample-caption')
+    const tween = gsap.from(nodes, {
+      y:preferences.motion === 'subtle' ? 3 : 8, opacity:0, duration, stagger:.026,
+      ease, clearProps:'transform,opacity',
     })
     return () => { tween.revert() }
-  }, [stage, reduced])
-  async function copy(key: FieldName) {
+  }, [reduced,preferences.motion,duration,ease])
+  useLayoutEffect(() => {
+    if (reduced || desk.current?.closest('[data-constrained]')) return
+    const nodes = desk.current!.querySelectorAll('.sample-content h3, .sample-field, .sample-step')
+    const tween = gsap.from(nodes, {
+      clipPath:'inset(0 0 100% 0)', duration, stagger:.024,
+      ease, clearProps:'clipPath',
+    })
+    return () => { tween.revert() }
+  }, [reduced,stage,duration,ease])
+  useLayoutEffect(() => {
+    if (!destination) return
+    // Allow the expanded reader to close before focusing the matching field.
+    const frame = requestAnimationFrame(() => {
+      const row = desk.current?.querySelector<HTMLElement>('[data-row="' + destination + '"]')
+      row?.querySelector<HTMLElement>('input,button')?.focus({preventScroll:true})
+      row?.scrollIntoView({block:'nearest',behavior:reduced ? 'instant' : 'smooth'})
+      setDestination(undefined)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [destination,reduced])
+
+  // Keep evidence visible inside a zoomed reader without scrolling the page on hover.
+  useLayoutEffect(() => {
+    if (!highlight) return
+    const viewport = desk.current?.querySelector('.viewer-stage')
+    const target = desk.current?.querySelector('[data-evidence="' + highlight + '"]')
+    if (!viewport || !target) return
+    const box = target.getBoundingClientRect()
+    const bounds = viewport.getBoundingClientRect()
+    if (box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom) {
+      viewport.scrollBy({
+        left:box.left - bounds.left + (box.width - bounds.width)/2,
+        top:box.top - bounds.top + (box.height - bounds.height)/2,
+        behavior:reduced ? 'instant' : 'smooth',
+      })
+    }
+  }, [highlight,reduced])
+
+  function trace(id:string) {
+    const target = desk.current?.querySelector<HTMLElement>('[data-evidence="' + id + '"]')
+    target?.focus({preventScroll:true})
+    target?.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduced ? 'instant' : 'smooth'})
+    setHovered(undefined)
+    setFocused(id)
+  }
+  async function copy(label:string,value:string) {
     try {
-      await navigator.clipboard.writeText(fields[key])
-      setFeedback(fieldLabels[key] + ' copied.')
+      await navigator.clipboard.writeText(value)
+      setFeedback(label + ' copied.'); notify('Value copied.')
     } catch { setFeedback('Select the value and copy it manually.') }
   }
   function save() {
     if (!draft || issues.length) return
     setFields(draft)
     setDraft(undefined)
-    setFeedback('Sample changes saved for this visit.')
+    setFeedback('Sample changes saved for this visit.'); notify('Sample edits saved for this visit.')
   }
   function download() {
     try {
-      downloadJson('vertix-example.json', { source: 'synthetic_demo', fields })
+      downloadJson(filename,output)
       setFeedback('Download started.')
     } catch { setFeedback('Could not prepare the download. Please try again.') }
   }
   return <>
     <Stages stage={stage} select={select} />
-    <div className="sample-desk">
-      <DocumentPreview document={example} highlight={stage === 1 ? highlight ?? 'total' : false} />
+    <div ref={desk} className="sample-desk">
+      <DocumentPreview document={source} samplePage={close =>
+        <SamplePage example={example} active={stage === 1 ? highlight ?? (invoice ? 'total' : undefined) : undefined}
+          reveal={id => { close(); select(1); setDestination(id) }} />} />
       <div className="panel information">
-        <div className="sample-caption"><span className="mark mark-0" data-destination aria-hidden="true" /> Sample invoice</div>
-        <div ref={content} className="sample-content">
+        <div className="sample-caption"><span className={'mark mark-' + category} data-destination aria-hidden="true" /> Synthetic {type}</div>
+        <div className="sample-content">
           {stage === 0 && <>
             <h3>Document added</h3>
-            <p>Explore a synthetic invoice from Northline Materials and see how its details are organized.</p>
-            <button type="button" className="button button-primary" onClick={() => select(1)}>Extract information <ArrowRight size={16} /></button>
+            <div className="sample-step">
+              <strong>{example.name}</strong><p>{example.summary}</p>
+              <p>This example uses prepared data. No AI request is made.</p>
+              <button type="button" className="button button-primary" onClick={() => select(1)}>Extract information <ArrowRight size={16} /></button>
+              {!transferring && <button type="button" className="text-link" disabled={busy} onClick={onUpload}>Upload your own document</button>}
+            </div>
           </>}
           {stage === 1 && <>
             <div className="information-head">
               <h3>Extracted information</h3>
-              {draft
+              {invoice && (draft
                 ? <button type="button" className="text-link" onClick={save} disabled={!!issues.length}><Check size={15} />Save</button>
-                : <button type="button" className="text-link" onClick={() => { setDraft(fields); setFeedback('') }}><Pencil size={15} />Edit</button>}
+                : <button type="button" className="text-link" onClick={() => { setDraft(fields); setFeedback('') }}><Pencil size={15} />Edit</button>)}
             </div>
-            <dl>
-              {keys.map(key => {
-                const issue = issues.find(problem => problem.field === key)
-                const amount = key !== 'invoiceId' && key !== 'vendor'
-                return <div className="sample-field" key={key} onPointerEnter={() => setHighlight(key)}
-                  onPointerLeave={() => setHighlight(undefined)} onFocus={() => setHighlight(key)} onBlur={() => setHighlight(undefined)}>
-                  <dt>{fieldLabels[key]}</dt>
-                  <dd>{draft ? <input aria-label={fieldLabels[key]} value={draft[key]}
+            <dl style={{gridTemplateRows:'repeat(' + rows.length + ', 1fr)'}}>
+              {rows.map(({id,label,value,raw},i) => {
+                const issue = issues.find(problem => problem.field === id)
+                const amount = id !== 'invoiceId' && id !== 'vendor'
+                return <div className="sample-field" key={id} data-row={id} data-active={highlight === id}
+                  onPointerEnter={() => setHovered(id)} onPointerLeave={() => setHovered(undefined)}
+                  onFocus={() => { setHovered(undefined); setFocused(id) }} onBlur={() => setFocused(undefined)}>
+                  <dt>{draft ? label : <button type="button" aria-label={'Locate ' + label + ' in source'}
+                    onClick={() => trace(id)}>{label}</button>}</dt>
+                  <dd>{draft ? <input aria-label={label} value={draft[invoiceKeys[i]]}
                     inputMode={amount ? 'decimal' : 'text'} aria-invalid={!!issue}
-                    aria-describedby={issue ? 'sample-' + key : undefined}
-                    onChange={event => setDraft({ ...draft, [key]:event.target.value })} />
-                    : amount ? money.format(Number(fields[key])) : fields[key]}</dd>
-                  {draft ? issue && <dd className="field-error" id={'sample-' + key}>{issue.message}</dd>
-                    : <dd><button type="button" aria-label={'Copy ' + fieldLabels[key]} onClick={() => { void copy(key) }}><Copy size={15} /></button></dd>}
+                    aria-describedby={issue ? 'sample-' + id : undefined}
+                    onChange={event => setDraft({ ...draft, [id]:event.target.value })} /> : value}</dd>
+                  {draft ? issue && <dd className="field-error" id={'sample-' + id}>{issue.message}</dd>
+                    : <dd><button type="button" aria-label={'Copy ' + label} onClick={() => { void copy(label,raw) }}><CopyIcon copied={feedback === label + ' copied.'} /></button></dd>}
                 </div>
               })}
             </dl>
             {draft ? <button type="button" className="text-link" onClick={() => setDraft(undefined)}>Cancel edits</button>
-              : <button type="button" className="button button-primary" onClick={download}><ArrowDownToLine size={16} />Download JSON</button>}
+              : uploadButton}
           </>}
+          {transferring && (stage !== 1 || draft) && uploadButton}
           {stage === 2 && <>
-            <h3>Ready to download</h3>
-            <p>{draft ? 'Finish editing the sample before downloading.' : 'Save the five fields from this sample invoice as a JSON file.'}</p>
-            {draft ? <button type="button" className="button" onClick={() => select(1)}>Return to edits</button>
-              : <button type="button" className="button button-primary" onClick={download}><ArrowDownToLine size={16} /> Download example</button>}
+            <h3>{draft ? 'Review your edits' : 'Ready to download'}</h3>
+            <div className="sample-step">
+              {draft ? <><p>Finish editing the sample before downloading.</p>
+                <button type="button" className="button" onClick={() => select(1)}>Return to edits</button></>
+                : <><strong>{filename}</strong>
+                  <pre tabIndex={0} data-lenis-prevent aria-label="JSON preview">{JSON.stringify(output,null,2)}</pre>
+                  <button type="button" className="button button-primary" onClick={download}><ArrowDownToLine size={16} /> Download example</button></>}
+            </div>
           </>}
         </div>
-        <p role="status" className="feedback">{feedback}</p>
-        <button type="button" className="text-link try-example" onClick={onExample}>Try an example <ArrowRight size={16} /></button>
+        {uploadError || <p role="status" className="feedback"><Swap text={feedback}/></p>}
+        <div className="desk-links">
+          {invoice && <button type="button" className="text-link try-example" onClick={onExample}>Try an example <ArrowRight size={16} /></button>}
+          {!demoMode && <Link className="text-link" to={'/workspace/transform?type=' + type}>Open {type} builder <ArrowRight size={16} /></Link>}
+          {demoMode && !invoice && stage === 2 && <button type="button" className="text-link" disabled={busy} onClick={onUpload}>Upload your own document <ArrowRight size={16}/></button>}
+        </div>
       </div>
     </div>
   </>

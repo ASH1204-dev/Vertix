@@ -78,9 +78,9 @@ The separate Online Mode implementation uses Render, Vercel, Supabase and Groq. 
 
 ## Run locally
 
-The provided launch scripts target **Windows PowerShell**. Install Python **3.13** with the Windows Python launcher, Node.js **24 or newer**, Ollama, and Tesseract with the English language pack. If Ollama is already running as a background service, use that instance. Otherwise run `ollama serve` in a separate terminal.
+Install Python **3.13** with the Windows Python launcher, Node.js **24 or newer**, Ollama, and Tesseract with the English language pack. Open Ollama once before downloading the model.
 
-Run these commands from the project root.
+For first-time setup, run these commands in PowerShell from the project root.
 
 ```powershell
 ollama pull qwen2.5:1.5b
@@ -88,8 +88,11 @@ ollama pull qwen2.5:1.5b
 Push-Location frontend
 npm.cmd ci
 Pop-Location
-.\backend\start.ps1 -WithFrontend
 ```
+
+For everyday use, double-click [Start-Vertix.cmd](Start-Vertix.cmd) or run `.\Start-Vertix.cmd` from the project root. It starts or reuses Ollama, FastAPI and Vite on loopback, checks SQLite, the local model and OCR, then opens the browser. Keep the launcher window open. Press Ctrl+C there to stop the services it started. Services already running stay open. Use `--no-browser` to skip opening a tab.
+
+The launcher selects local mode for its child processes without editing your environment files. If another app or an online or demo server occupies port 5173 or 8000, stop that server in its own terminal and try again.
 
 Open the [home page](http://127.0.0.1:5173/), [workspace](http://127.0.0.1:5173/workspace), or [interactive API docs](http://127.0.0.1:8000/docs). Check the [backend health endpoint](http://127.0.0.1:8000/api/v1/health) if the workspace cannot connect. For a browser-only introduction, run the demo command from `frontend/`.
 

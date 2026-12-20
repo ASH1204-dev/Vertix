@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { supabase, useAccount } from '../services/account'
 import { demoMode, errorMessage, liveService, onlineMode } from '../services/workspace'
 import type { Document } from '../services/contracts'
+import { HoldConfirm } from '../components/Motion'
 import { Panel, StatusPill } from './DocumentTools'
 import { downloadFile } from './organizeText'
 
@@ -110,7 +111,7 @@ function CloudCopies({ owner, token, selected }: { owner: string; token: string;
     <div className="actions">
       {eligible && <>
         <button className="button" type="button" disabled={busy} onClick={() => { void mutate(false) }}>Sync selected file</button>
-        <button className="button" type="button" disabled={busy} onClick={() => { void mutate(true) }}>Remove selected cloud copy</button>
+        <HoldConfirm busy={busy} confirm={() => mutate(true)}>remove selected cloud copy</HoldConfirm>
       </>}
       <button className="text-link" type="button" onClick={() => refresh()}>Refresh copies</button>
     </div>
@@ -123,7 +124,7 @@ function CloudCopies({ owner, token, selected }: { owner: string; token: string;
           }, error => setMessage(errorMessage(error, 'Cloud download failed.')))
         }}><span><strong>{copy.name}</strong><small>{copy.storage_state === 'available' ? 'Download original' :
           copy.storage_state === 'pending_upload' ? 'Upload pending' : 'Removal pending'}</small></span></button>
-        <button type="button" className="text-link" disabled={busy} onClick={() => { void removeCopy(copy) }}>Remove copy</button>
+        <HoldConfirm busy={busy} confirm={() => removeCopy(copy)}>remove copy</HoldConfirm>
       </li>)}</ul> : <p className="muted small">No private copies on this page.</p>}
     {(page > 0 || more) && <div className="actions">
       <button type="button" className="text-link" disabled={loading || page === 0} onClick={() => refresh(page - 1)}>Previous page</button>

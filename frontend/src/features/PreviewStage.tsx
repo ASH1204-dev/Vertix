@@ -1,10 +1,11 @@
+import { usePointerSurface } from '../hooks/motion'
 import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 export type ViewOptions = { zoom: number; fit: 'page' | 'width' }
 
-export function PreviewStage({ fit, zoom, aspect, children }: ViewOptions & { aspect: number; children: ReactNode }) {
-  const stage = useRef<HTMLDivElement>(null)
+export function PreviewStage({ fit, zoom, aspect, children, tilt }: ViewOptions & { tilt?:boolean; aspect: number; children: ReactNode }) {
+  const stage = usePointerSurface<HTMLDivElement>(true, !!tilt && zoom === 100 && fit === 'page')
   const media = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const viewport = stage.current
@@ -18,7 +19,7 @@ export function PreviewStage({ fit, zoom, aspect, children }: ViewOptions & { as
     })
     observer.observe(viewport)
     return () => observer.disconnect()
-  }, [fit, aspect, zoom])
+  }, [fit, aspect, zoom, stage])
 
   return <div ref={stage} className="viewer-stage" data-fit={fit} data-pan={zoom > 100} data-lenis-prevent
     tabIndex={0} role="region" aria-label="Document page">

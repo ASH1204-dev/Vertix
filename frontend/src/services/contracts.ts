@@ -48,7 +48,7 @@ export type Evaluation = { field: string; accuracy: number; precision: number; r
 export type PipelineResult = { documentId: string; fields: Fields; mode: 'demo' | 'live'; draft?: TransformationDraft | null; draftId?: string | null }
 
 export interface WorkspaceService {
-  upload(file: File): Promise<Document>
+  upload(file: File, signal?: AbortSignal): Promise<Document>
   process(document: Document, options: { signal: AbortSignal; onProgress: (event: PipelineEvent) => void; simulateFailure?: boolean }): Promise<PipelineResult>
   status(): Promise<Status>
   extraction(document: Document): Promise<Fields | undefined>

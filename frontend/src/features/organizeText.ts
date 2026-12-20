@@ -1,3 +1,5 @@
+import { notify } from '../hooks/notices'
+
 type Field = { label: string; value: string }
 export type OrganizedText = { fields: Field[]; notes: string[] }
 
@@ -28,7 +30,7 @@ export function downloadFile(filename: string, data: Blob) {
   const link = document.createElement('a')
   link.href = url
   link.download = filename
-  try { link.click() }
+  try { link.click(); notify('Download started.') }
   finally { window.setTimeout(() => URL.revokeObjectURL(url), 1000) }
 }
 

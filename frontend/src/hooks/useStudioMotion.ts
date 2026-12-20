@@ -78,7 +78,7 @@ export function useStudioMotion(root: RefObject<HTMLElement | null>, compact: bo
     if (entering && sakura) {
       intro.add(host.querySelectorAll('.line-mask > span'), {
         y:['.45em','0em'], clipPath:['inset(0 0 100% 0)','inset(0 0 -20% 0)'],
-        duration:subtle ? 210 : 590, delay:stagger(65), ease:'outQuart',
+        duration:subtle ? 210 : 590, delay:stagger(112), ease:'outQuart',
       }, 0).play()
     } else if (entering) {
       host.classList.add('assembling')
@@ -88,8 +88,8 @@ export function useStudioMotion(root: RefObject<HTMLElement | null>, compact: bo
       const find = (name: string) => host.querySelectorAll(name)
       intro.add(find('.grain'), { opacity:[0,.028], duration:220 }, 0)
         .add(entry, { stroke:[1,0], duration:430, ease:'inOutCubic' }, 110)
-        .add(find('.register'), { opacity:[0,1], duration:150 }, 375)
-        .add(find('.line-mask > span'), { y:['1.14em','0em'], opacity:[0,1], duration:505, delay:stagger(55), ease:'outQuint' }, 250)
+      if (!compact) intro.add(find('.register'), { opacity:[0,1], duration:150 }, 375)
+      intro.add(find('.line-mask > span'), { y:['1.14em','0em'], opacity:[0,1], duration:505, delay:stagger(88), ease:'outQuint' }, 250)
         .add(entry, { angle:[-3 * strength,0], scale:[.975,1], duration:535, ease:'outCubic' }, 400)
         .add(entry, { rail:[-19 * strength,0], duration:405, ease:'outQuart' }, 455)
         .add(entry, { pivot:[-6 * strength,0], duration:430, ease:'outCubic' }, 505)
@@ -99,6 +99,14 @@ export function useStudioMotion(root: RefObject<HTMLElement | null>, compact: bo
       if (subtle) intro.speed = 3
       intro.play()
     }
+    const heading = host.querySelector<HTMLElement>('#example-title')!
+    const reveal = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        heading.classList.add('heading-in')
+        reveal.disconnect()
+      }
+    })
+    if (!heading.classList.contains('heading-in')) reveal.observe(heading)
     const finish = () => {
       if (entering && !intro.completed) { intro.complete(); draw(); drawLines() }
     }
@@ -144,8 +152,18 @@ export function useStudioMotion(root: RefObject<HTMLElement | null>, compact: bo
     let lastY = window.scrollY
     let distance = 0
     let cleanupScroll: (() => void) | undefined
+    // On sustained slow frames, drop secondary effects before the next interaction.
+    // Measure wall time because GSAP smooths long gaps on its virtual clock.
+    let lastFrame = performance.now()
+    let slow = 0
     const tick = (seconds: number, delta: number) => {
       if (document.hidden) return
+      if (slow < 4) {
+        const now = performance.now()
+        slow = now-lastFrame > 95 ? slow+1 : Math.max(0,slow-1)
+        lastFrame = now
+        if (slow === 4) host.dataset.constrained = ''
+      }
       smooth?.raf(seconds * 1000)
       if (mouse) { move(mouse); mouse = undefined }
       if (distance) { wave.sample(distance, delta); distance = 0 }
@@ -220,6 +238,8 @@ export function useStudioMotion(root: RefObject<HTMLElement | null>, compact: bo
     }).catch(() => { /* Native scrolling and the static drawing remain available. */ })
 
     return () => {
+      reveal.disconnect()
+      delete host.dataset.constrained
       events.abort()
       modal.disconnect()
       gsap.ticker.remove(tick)

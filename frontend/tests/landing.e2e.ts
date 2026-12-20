@@ -82,7 +82,7 @@ test('archive hover, shared mark, rapid selection and keyboard navigation', asyn
   expect(await receipt.boundingBox()).toEqual(original)
   await receipt.click()
   await expect(page.locator('.registration-transfer')).toHaveCount(1)
-  await expect(page.getByRole('heading',{name:'Receipt templates are planned.'})).toBeAttached()
+  await expect(page.getByText('Cedar & Rye',{exact:true})).toBeAttached()
   await page.keyboard.press('ArrowRight')
   await expect(tabs.nth(2)).toBeFocused()
   await page.keyboard.press('Enter')
@@ -90,8 +90,8 @@ test('archive hover, shared mark, rapid selection and keyboard navigation', asyn
   for (const index of [4,1,3,2,0,3,1,0,2,4]) await tabs.nth(index).click()
   await expect(page.locator('.registration-transfer')).toHaveCount(0)
   await expect(page.getByRole('tabpanel')).toHaveCount(1)
-  await expect(page.getByRole('heading',{name:'Report templates are planned.'})).toBeAttached()
-  await expect(page.getByRole('button',{name:'Download'})).toHaveCount(0)
+  await expect(page.getByText('Monthly brief',{exact:true})).toBeAttached()
+  await expect(page.getByRole('button',{name:'Download',exact:true})).toBeVisible()
   await page.keyboard.press('Home')
   await page.keyboard.press('Space')
   await expect(page.getByRole('heading',{name:'Extracted information'})).toBeVisible()
@@ -327,9 +327,105 @@ test('sample edits validate, copy and download locally without changing the sour
   await action('Copy Vendor').click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Test supplier')
   const downloading = page.waitForEvent('download')
-  await action('Download JSON').click()
+  await action('Download').click()
+  await action('Download example').click()
   const output = JSON.parse(await readFile(await (await downloading).path(), 'utf8'))
   expect(output).toMatchObject({ source:'synthetic_demo', fields:{ vendor:'Test supplier', total:'1339.20' } })
   await page.reload()
   await expect(page.locator('.sample-field').nth(1)).toContainText('Northline Materials')
+})
+
+for (const theme of ['bauhaus','sakura']) {
+  test(theme + ' links each local sample to its fields and exports the matching JSON', async ({page}) => {
+    const requests:string[] = []
+    page.on('request',req => {
+      if (/supabase\.co|api\.groq\.com|\/api\/v1\//.test(req.url())) requests.push(req.url())
+    })
+    await page.emulateMedia({ reducedMotion:'reduce' })
+    await page.goto('/')
+    if (theme === 'sakura') await page.locator('.swatch').click()
+    await page.evaluate(() => document.fonts.ready)
+    const height = async () => (await page.locator('.sample-desk').boundingBox())!.height
+    const initial = await height()
+    const upload = page.getByRole('tabpanel').getByRole('button',{name:'Upload document',exact:true})
+    await expect(upload).toBeVisible()
+    for (const [type,key,field,expected] of [
+      ['Receipt','tax','tax',1.1],
+      ['Contract','deadline','deadline','30 Jun 2026'],
+      ['Statement','entry2','closing',2230],
+      ['Report','peak','orders','250'],
+    ] as const) {
+      await page.getByRole('tab',{name:type}).click()
+      await expect(page.locator('.sample-caption')).toContainText('Synthetic ' + type.toLowerCase())
+      expect(Math.abs(await height()-initial)).toBeLessThan(2)
+      const chooser = page.waitForEvent('filechooser')
+      await upload.click()
+      await (await chooser).setFiles([])
+      await expect(page.getByRole('button',{name:'Download JSON'})).toHaveCount(0)
+      const row = page.locator('[data-row="' + key + '"]')
+      const source = page.locator('[data-evidence="' + key + '"]').first()
+      await row.hover()
+      await expect(source).toHaveClass(/marked/)
+      await page.getByRole('button',{name:'Upload',exact:true}).click()
+      await expect(page.getByText('Document added')).toBeVisible()
+      await source.focus()
+      await page.keyboard.press('Enter')
+      await expect(row.locator('dt button')).toBeFocused()
+      await expect(source).toHaveClass(/marked/)
+      await page.getByRole('button',{name:'Download',exact:true}).click()
+      const preview = await page.getByLabel('JSON preview').innerText()
+      const pending = page.waitForEvent('download')
+      await page.getByRole('button',{name:'Download example'}).click()
+      const file = await pending
+      const output = JSON.parse(await readFile(await file.path(),'utf8'))
+      expect(output).toEqual(JSON.parse(preview))
+      expect(output).toMatchObject({ source:'synthetic_demo', type:type.toLowerCase(), fields:{[field]:expected} })
+      if (type === 'Statement') expect(output.fields.transactions.map((entry:{balance:number}) => entry.balance)).toEqual([3450,2250,2185,2230])
+    }
+    await page.getByRole('button',{name:'Expand preview'}).click()
+    await page.locator('.weekly [data-evidence=peak]').click()
+    await expect(page.locator('[data-row=peak] dt button')).toBeFocused()
+    await expect(page.locator('.viewer:modal')).toHaveCount(0)
+    expect(requests).toEqual([])
+  })
+}
+
+test('the sample reader fits every page and keeps its height on phones and tablets', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  await page.getByRole('button',{name:'Switch to Sakura Horizon'}).click()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320,390,768]) {
+    await page.setViewportSize({width,height:760})
+    const desk = page.locator('.sample-desk')
+    const heights = []
+    for (const tab of await page.getByRole('tab').all()) {
+      await tab.click()
+      await expect.poll(() => desk.evaluate(node => {
+        const sheet = node.querySelector('.preview-media')!
+        const reader = node.querySelector('.viewer-stage')!
+        const paper = sheet.firstElementChild!
+        return sheet.clientWidth > 0 && paper.scrollHeight <= paper.clientHeight + 1 &&
+          reader.scrollWidth <= reader.clientWidth + 1 && reader.scrollHeight <= reader.clientHeight + 1
+      })).toBe(true)
+      heights.push((await desk.boundingBox())!.height)
+    }
+    expect(Math.max(...heights)-Math.min(...heights)).toBeLessThan(2)
+  }
+})
+
+test('playground upload handles invalid files inline and opens a valid file in the workspace', async ({page}) => {
+  await page.goto('/#example')
+  await page.getByRole('tab',{name:'Contract'}).click()
+  const panel = page.getByRole('tabpanel')
+  const upload = async (buffer:Buffer) => {
+    const chooser = page.waitForEvent('filechooser')
+    await panel.getByRole('button',{name:'Upload document',exact:true}).click()
+    await (await chooser).setFiles({name:'agreement.png',mimeType:'image/png',buffer})
+  }
+  await upload(Buffer.alloc(0))
+  await expect(panel.getByRole('alert')).toHaveText('This file is empty.')
+  await upload(Buffer.from(pixel,'base64'))
+  await expect(page).toHaveURL(/\/workspace$/)
+  await expect(page.getByRole('img',{name:'agreement.png'})).toBeVisible()
 })

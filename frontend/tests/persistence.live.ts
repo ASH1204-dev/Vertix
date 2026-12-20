@@ -159,7 +159,7 @@ test('Phase 6 history supports search, filtering, renaming, duplication and conf
     await copy.getByRole('button',{name:'Delete',exact:true}).click()
     const deletion = page.getByRole('dialog',{name:'Delete document',exact:true})
     await expect(deletion.getByText(/Delete “Phase Six library check \(copy\)”/)).toBeVisible()
-    await deletion.getByRole('button',{name:'Delete document',exact:true}).click()
+    await deletion.getByRole('button',{name:/hold to delete document/i}).press('Enter')
     await expect(copy).toHaveCount(0)
     expect((await request.get(api + '/drafts/' + duplicateId)).status()).toBe(404)
     await expect(initial).toBeVisible()

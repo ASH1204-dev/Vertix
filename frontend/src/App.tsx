@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { PreferencesProvider } from './hooks/Preferences'
 import { IntakeProvider } from './hooks/Intake'
+import { Toasts } from './components/Motion'
 import Landing from './pages/Landing'
 import { onlineGeneration, onlineMode, subscribeOnline } from './services/onlineSession'
 
@@ -32,5 +33,5 @@ export function App() {
   useEffect(() => {
     if (onlineMode) void import('./services/account')
   }, [])
-  return <PreferencesProvider><IntakeProvider key={identity}><AppRoutes /></IntakeProvider></PreferencesProvider>
+  return <PreferencesProvider><IntakeProvider key={identity}><AppRoutes /><Toasts /></IntakeProvider></PreferencesProvider>
 }

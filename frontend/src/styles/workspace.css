@@ -151,8 +151,6 @@ body:has(.viewer:modal) { overflow: hidden; }
 .log-list li { display: grid; grid-template-columns: 40px minmax(60px, 18%) 1fr; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); font: .7rem var(--mono); }
 .log-list li > span { color: var(--muted); }
 .dialog { width: min(calc(100% - 32px), 470px); margin: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
-.dialog[open] { animation: dialog-appear .23s ease-out both; }
-@keyframes dialog-appear { from { opacity: 0; transform: translateY(9px); } }
 .command-results { display: grid; gap: 3px; margin-top: 9px; }
 .command-results a { display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center; padding: 10px 6px; font-size: .82rem; }
 .command-results a:hover { color: var(--accent-ink); background: var(--bg-secondary); }
@@ -207,7 +205,6 @@ th { color: var(--muted); }
 .paste-form textarea { min-height: 150px; max-height: 48vh; padding: 11px; line-height: 1.55; }
 .paste-footer { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
 .dialog { box-shadow: 0 20px 65px #27283a1a; }
-.dialog[open] { animation-duration: .34s; }
 
 @media (max-width: 920px) {
   .workspace { grid-template-columns: 172px minmax(0, 1fr); }

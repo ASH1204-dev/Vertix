@@ -72,7 +72,7 @@ test('local image and PDF previews, filters, rejection, removal and workspace la
   await page.getByLabel('Search documents').fill('pixel')
   await expect(page.getByRole('button', { name: /invoice-1042/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Remove pixel.png' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove document' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /hold to remove document/i }).press('Enter')
   await expect(page.getByText('No documents match this view.')).toBeVisible()
   expect(errors).toEqual([])
 })

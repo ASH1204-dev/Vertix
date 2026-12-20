@@ -2,17 +2,13 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Flip, gsap } from '../features/flip'
 import { usePreferences } from '../hooks/Preferences'
+import { useGlide } from '../hooks/motion'
 import { useMedia } from '../hooks/useMedia'
 import { useExperience } from '../hooks/experience'
-import { demoMode } from '../services/workspace'
 
-export const categories = [
-  { label: 'Invoice' },
-  { label: 'Receipt', message: demoMode ? 'Receipt templates are planned.' : 'Create a receipt' },
-  { label: 'Contract', message: demoMode ? 'Contract drafts are planned.' : 'Draft an agreement' },
-  { label: 'Statement', message: demoMode ? 'Statement templates are planned.' : 'Create a statement' },
-  { label: 'Report', message: demoMode ? 'Report templates are planned.' : 'Create a report' },
-]
+export const categories = ['Invoice','Receipt','Contract','Statement','Report'].map(label => ({
+  label, message:'Explore the sample ' + label.toLowerCase(),
+}))
 
 export function useRegistration(root: RefObject<HTMLElement | null>, category: number, setCategory: (next: number) => void) {
   const pending = useRef(false)
@@ -20,26 +16,32 @@ export function useRegistration(root: RefObject<HTMLElement | null>, category: n
   useLayoutEffect(() => {
     if (!pending.current) return
     pending.current = false
-    if (reduced || preferences.motion === 'subtle') return
+    if (reduced || preferences.motion === 'subtle' || root.current?.hasAttribute('data-constrained')) return
     const from = root.current?.querySelector<HTMLElement>('[aria-selected=true] .mark')
     const to = root.current?.querySelector<HTMLElement>('[role=tabpanel]:not([hidden]) [data-destination]')
-    if (!from || !to || !visible(from)) return
-    const target = visible(to) ? to : root.current?.querySelector<HTMLElement>('.index-slot')
-    if (!target || !visible(target)) return
+    if (!from || !to) return
+    const start = from.getBoundingClientRect()
+    const end = to.getBoundingClientRect()
+    if (!visible(start)) return
+    const target = visible(end) ? to : root.current?.querySelector<HTMLElement>('.index-slot')
+    const finish = target === to ? end : target?.getBoundingClientRect()
+    if (!target || !finish || !visible(finish)) return
 
-    // Save the destination pose on a disposable copy, keeping both real controls stable.
+    // Both marks are fixed in viewport coordinates. Cache their geometry once.
     const proxy = from.cloneNode(true) as HTMLElement
     proxy.classList.add('registration-transfer')
+    proxy.style.left = start.left+'px'
+    proxy.style.top = start.top+'px'
     document.body.append(proxy)
-    Flip.fit(proxy, target)
-    const destination = Flip.getState(proxy)
-    Flip.fit(proxy, from)
+    const origin = Flip.getState(proxy, { simple:true })
+    proxy.style.left = finish.left+'px'
+    proxy.style.top = finish.top+'px'
     target.style.visibility = 'hidden'
     function settle() {
       proxy.remove()
       target?.style.removeProperty('visibility')
     }
-    const flight = Flip.to(destination, { duration: .38, ease: 'power3.inOut', onComplete: settle })
+    const flight = Flip.from(origin, { simple:true, duration: .38, ease: 'power3.inOut', onComplete: settle })
     const stop = () => { flight.kill(); settle() }
     window.addEventListener('scroll', stop, { once:true })
     window.addEventListener('resize', stop, { once:true })
@@ -56,8 +58,7 @@ export function useRegistration(root: RefObject<HTMLElement | null>, category: n
   }
 }
 
-function visible(element: HTMLElement) {
-  const rect = element.getBoundingClientRect()
+function visible(rect: DOMRect) {
   return rect.width && rect.top >= 0 && rect.bottom <= innerHeight
 }
 
@@ -126,10 +127,12 @@ function ArchiveTab({ index, selected, choose }: TabProps) {
 }
 
 export function ArchiveTabs({ selected, choose }: { selected: number; choose: (index: number) => void }) {
+  const track = useGlide(selected,true)
   return <div className="index">
-    <div role="tablist" aria-label="Document categories" className="tab-bank">
+    <div ref={track} role="tablist" aria-label="Document categories" className="tab-bank">
       {categories.map(({ label }, index) =>
         <ArchiveTab key={label} index={index} selected={selected === index} choose={choose} />)}
+      <i aria-hidden="true" />
     </div>
     <span className="index-slot" aria-hidden="true" />
     <span className="sr-only" role="status">{categories[selected].message}</span>

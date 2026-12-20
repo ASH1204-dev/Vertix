@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Skeleton, Swap, notify } from '../components/Motion'
 import { Link } from 'react-router-dom'
 import { Copy, Download } from 'lucide-react'
 import type { Document, ExtractionReport } from '../services/contracts'
@@ -33,15 +34,15 @@ export function ProcessingAction({ document, run, start }: { document: Document;
   return <div>
     <div className="actions">
       <button type="button" className="button button-primary" disabled={run.status === 'running'} onClick={start}>
-        {running ? 'Processing…' : resume ? 'Check processing' : document.fields ? 'Process again' : 'Extract information'}
+        <Swap text={running ? 'Extracting…' : resume ? 'Check processing' : document.fields ? 'Process again' : 'Extract information'}/>
       </button>
       {active && run.events.length > 0 && <Link to="/workspace/pipeline" className="text-link">View processing log</Link>}
     </div>
     {running && <div className="flow-progress">
       <progress max={100} value={event?.progress} aria-label="Extraction progress" />
-      <p className="small" role="status">{event ? event.stage + ' · ' + event.message : 'Contacting the local processing service…'}</p>
+      <p className="small" role="status"><Swap text={event ? event.stage + ' · ' + event.message : 'Contacting the processing service…'}/></p>
     </div>}
-    {active && run.status === 'error' && <p className="small" role="alert">{run.error}</p>}
+    {active && run.status === 'error' && <p className="small" role="alert"><Swap text={run.error ?? ''}/></p>}
   </div>
 }
 
@@ -91,17 +92,17 @@ export function ReportActions({ document, report }: { document: Document; report
       <button type="button" className="button" onClick={() => {
         if (!navigator.clipboard) { setMessage('Clipboard unavailable. Download the results instead.'); return }
         void navigator.clipboard.writeText(JSON.stringify({ kind:report.kind, data:report.data, fields:document.fields }, null, 2))
-          .then(() => setMessage('Results copied.'), () => setMessage('Clipboard unavailable. Download the results instead.'))
+          .then(() => { setMessage('Results copied.'); notify('Results copied.') }, () => setMessage('Clipboard unavailable. Download the results instead.'))
       }}><Copy size={15} /> Copy report</button>
       <button type="button" className="button" disabled={busy} onClick={() => { void download('json') }}><Download size={15} /> Download report JSON</button>
       <button type="button" className="button" disabled={busy} onClick={() => { void download('csv') }}><Download size={15} /> Export CSV</button>
     </div>
-    <p className="small" role="status">{message}</p>
+    <p className="small" role="status"><Swap text={message}/></p>
   </>
 }
 
 export function ReportFeedback({ error, retry }: { error?: string; retry: () => void }) {
   return error
     ? <div role="alert"><p className="small">{error}</p><button type="button" className="text-link" onClick={retry}>Retry report</button></div>
-    : <p className="small" role="status">Reading the saved extraction…</p>
+    : <Skeleton label="Reading the saved extraction…"/>
 }

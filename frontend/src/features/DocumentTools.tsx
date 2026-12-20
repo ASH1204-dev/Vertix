@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Check, Copy, Download, FileText, Search, Trash2, Upload } from 'lucide-react'
 import { DocumentPreview } from './DocumentPreview'
+import { CopyIcon, HoldConfirm, Swap, notify } from '../components/Motion'
 import { Dialog } from '../components/Dialog'
 import { fieldLabels } from '../fixtures/samples'
 import type { Document, FieldName, Fields, Review, ReviewDecision } from '../services/contracts'
@@ -39,7 +40,12 @@ export function Documents({ documents, selected, select, upload, remove }: Docum
   async function add(files: File[]) {
     if (busy || !files.length) return
     setBusy(true)
-    try { setErrors(await upload(files)) } finally { setBusy(false) }
+    try {
+      const errors = await upload(files)
+      setErrors(errors)
+      if (errors.length) notify('Check the rejected files.',true)
+      else notify(demoMode ? 'Preview ready.' : files.length === 1 ? 'Document uploaded.' : 'Documents uploaded.')
+    } finally { setBusy(false) }
   }
 
   return <>
@@ -53,7 +59,7 @@ export function Documents({ documents, selected, select, upload, remove }: Docum
     </div>
     {errors.length > 0 && <ul className="issues" role="alert">{errors.map((error, i) => <li key={i}>{error}</li>)}</ul>}
     <div className="workspace-columns">
-      <Panel title="Document library">
+      <Panel title="Document library" actions={<span className="count-pop small muted" key={visible.length} aria-label="Visible documents">{visible.length}</span>}>
         <div className="table-controls">
           <label className="field-icon"><Search size={15} /><input type="search" aria-label="Search documents" placeholder="Search documents" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           <select value={filter} aria-label="Filter documents" onChange={(event) => setFilter(event.target.value)}><option value="all">All types</option><option value="sample">Synthetic samples</option><option value="local">{onlineMode ? 'Online files' : 'Local files'}</option></select>
@@ -81,12 +87,16 @@ export function Documents({ documents, selected, select, upload, remove }: Docum
       {removeError && <p role="alert">{removeError}</p>}
       <div className="actions">
         <button type="button" className="button" disabled={removing} onClick={() => setRemoval(undefined)}>Cancel</button>
-        <button type="button" className="button danger" disabled={removing} onClick={() => {
+        <HoldConfirm busy={removing} confirm={async () => {
           setRemoving(true)
           setRemoveError('')
-          void remove(removal.id).then(() => setRemoval(undefined), error => setRemoveError(errorMessage(error, 'Could not remove the document.')))
-            .finally(() => setRemoving(false))
-        }}>Remove document</button>
+          try {
+            await remove(removal.id)
+            setRemoval(undefined)
+            notify('Document removed.')
+          } catch (error) { setRemoveError(errorMessage(error, 'Could not remove the document.')) }
+          finally { setRemoving(false) }
+        }}>remove document</HoldConfirm>
       </div>
     </Dialog>}
   </>
@@ -122,7 +132,7 @@ export function Extraction({ document, edit, run, start }: { document: Document;
   async function copy(label: string, value: string) {
     try {
       await navigator.clipboard.writeText(value)
-      setMessage(label + ' copied.')
+      setMessage(label + ' copied.'); notify('Value copied.')
     } catch { setMessage('Clipboard unavailable. Select the value to copy it manually.') }
   }
 
@@ -141,7 +151,7 @@ export function Extraction({ document, edit, run, start }: { document: Document;
               <input maxLength={240} value={fields[field]} onChange={event => edit({ ...fields, [field]: event.target.value })} />
             </label>
             <button className="icon-button" type="button" disabled={!fields[field]} aria-label={'Copy ' + fieldLabels[field]}
-              onClick={() => { void copy(fieldLabels[field], fields[field]) }}><Copy size={15} /></button>
+              onClick={() => { void copy(fieldLabels[field], fields[field]) }}><CopyIcon copied={message === fieldLabels[field] + ' copied.'}/></button>
           </div>)}</div> : <pre className="workspace-code">{json}</pre>}
         {report ? <>
           {highlight && report.evidence[highlight === 'invoiceId' ? 'number' : highlight === 'vendor' ? 'merchant' : highlight] && (() => {
@@ -157,7 +167,7 @@ export function Extraction({ document, edit, run, start }: { document: Document;
           <button type="button" className="button" onClick={exportJson}><Download size={15} /> Export JSON</button>
           <Link className="text-link" to="/workspace/review">Review fields</Link>
         </div>
-        <p className="small muted" role="status">{message}</p>
+        <p className="small muted" role="status"><Swap text={message}/></p>
       </> : !live && <p className="empty-state">Automatic extraction for personal files is still in development. You can preview this file or open an example.</p>}
       {live && <><ProcessingAction document={document} run={run} start={start} />
         <Link className="text-link" to="/workspace/transform">Transform document</Link></>}
@@ -183,6 +193,7 @@ export function ReviewEditor({ document, save }: { document: Document; save: (re
     try {
       await save({ decision, fields: { ...currentValues }, notes, date: new Date().toISOString() })
       setNotes('')
+      notify('Review saved.')
       setMessage('Review saved: ' + decision.toLowerCase() + '.')
     } catch (error) { setMessage(errorMessage(error, 'Could not save this review.')) }
     finally { setPending(false) }
@@ -190,7 +201,7 @@ export function ReviewEditor({ document, save }: { document: Document; save: (re
 
   return <div className="workspace-columns">
     <Panel title="Validation and corrections" actions={<StatusPill>{document.status}</StatusPill>}>
-      {issues.length ? <ul className="issues">{issues.map(({ field, message }) => <li key={field + message} id={'issue-' + field}><AlertTriangle size={15} /><a href={'#review-' + field}>{message}</a></li>)}</ul> : <p className="inline-status"><Check size={16} /> All editable field validations pass.</p>}
+      {issues.length ? <ul className="issues" aria-live="polite">{issues.map(({ field, message }) => <li key={field} id={'issue-' + field}><AlertTriangle size={15} /><a href={'#review-' + field}><Swap text={message}/></a></li>)}</ul> : <p className="inline-status"><Check size={16} /> All editable field validations pass.</p>}
       <div className="field-list">{(Object.keys(fieldLabels) as FieldName[]).map((field) => <label key={field} className="stack-field">
         {fieldLabels[field]}<input id={'review-' + field}
           aria-invalid={issues.some(issue => issue.field === field)}
@@ -199,7 +210,7 @@ export function ReviewEditor({ document, save }: { document: Document; save: (re
       </label>)}</div>
       <label className="stack-field">Review notes<textarea maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} /></label>
       <div className="actions"><button className="button button-primary" type="button" disabled={pending || issues.length > 0} onClick={() => { void decide('Accepted') }}>Accept</button><button className="button danger" type="button" disabled={pending} onClick={() => { void decide('Rejected') }}>Reject</button></div>
-      <p className="small muted" role="status">{message}</p>
+      <p className="small muted" role="status"><Swap text={message}/></p>
     </Panel>
     <Panel title="Review history">
       {document.reviews.length ? <ul className="timeline-list">{document.reviews.map((review) => <li key={review.id ?? review.date}><strong>{review.decision}</strong><small>{new Date(review.date).toLocaleString()}</small>{review.notes && <p>{review.notes}</p>}</li>)}</ul> : <p className="empty-state">{live ? 'Saved reviews will appear here.' : 'Completed reviews will appear here for this session.'}</p>}

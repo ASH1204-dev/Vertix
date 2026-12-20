@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Swap, Tick, Skeleton, notify } from '../components/Motion'
 import { Download } from 'lucide-react'
 import { useIntakeActions } from '../components/IntakeActions'
 import { FileDrop } from '../components/FileDrop'
@@ -123,7 +124,7 @@ function ExportControls({ record, checked, pageCount, active }: {
         if (!task.signal.aborted) draftSessions.adopt(saved)
       }, () => {})
     } catch (error) {
-      if (!task.signal.aborted) setMessage(errorMessage(error, 'Could not generate the selected file.'))
+      if (!task.signal.aborted) { setMessage(errorMessage(error, 'Could not generate the selected file.')); notify('Export failed.',true) }
     } finally {
       if (active.current === task) active.current = null
       if (!task.signal.aborted) setBusy(false)
@@ -132,16 +133,16 @@ function ExportControls({ record, checked, pageCount, active }: {
 
   return <div className="draft-stack">
     <div className="actions">
-      <label className="stack-field">Export format<select value={format} onChange={event => setFormat(event.target.value as TransformationFormat)}>
+      <label className="stack-field">Export format<select className="export-format" value={format} onChange={event => setFormat(event.target.value as TransformationFormat)}>
         {formats.map(value => <option key={value} value={value}>{value.toUpperCase()}</option>)}
       </select></label>
       {image && <label className="stack-field">Image page<input type="number" min={1} max={pageCount || 1} disabled={!pageCount}
         value={selectedPage} onChange={event => setPage(Math.max(1,Number(event.target.value) || 1))} /></label>}
       <button type="button" className="button button-primary" disabled={busy || (image && (!checked || !pageCount))}
-        onClick={() => { void download() }}><Download size={15} /> {busy ? 'Preparing file…' : 'Download document'}</button>
+        onClick={() => { void download() }}><Download size={15} /> <Swap text={busy ? 'Preparing file…' : 'Download document'}/></button>
     </div>
     {image && <p className="muted small">{pageCount ? pageCount + ' pages. Each download contains the selected page.' : 'Open the generated preview to select an image page.'}</p>}
-    <p className="small" role="status">{message}</p>
+    <p className="small" role="status"><Swap text={message}/></p>
   </div>
 }
 
@@ -150,6 +151,15 @@ export default function Transformation({ documents, selected, select, add }: Pro
   const id = search.get('draft') ?? ''
   const session = useDraftSession(id)
   const record = session?.record
+  const phase = session?.phase
+  const lastSave = useRef<{id:string; phase?:string}>({id:''})
+  useEffect(() => {
+    if (id && id === lastSave.current.id && lastSave.current.phase === 'saving') {
+      if (phase === 'saved') notify('Changes saved.')
+      if (phase === 'failed') notify('Save failed.',true)
+    }
+    lastSave.current = {id,phase}
+  },[phase,id])
   const target = record?.target ?? transformationTargets.find(type => type === search.get('type')) ?? 'invoice'
   const [viewChoice, setViewChoice] = useState<{ id: string; view: View }>()
   const view = viewChoice?.id === id ? viewChoice.view : id ? 'generated' : 'source'
@@ -231,7 +241,7 @@ export default function Transformation({ documents, selected, select, add }: Pro
   if (id && !record) return <Panel title="Open saved document">
     {viewError?.id === id ? <div role="alert">
       <p>{viewError.message}</p><button className="text-link" type="button" onClick={() => setReload(value => value + 1)}>Retry</button>
-    </div> : <p role="status">Opening saved document…</p>}
+    </div> : <Skeleton label="Opening saved document…"/>}
     <div className="actions"><Link className="text-link" to="/workspace/history">Document history</Link></div>
   </Panel>
 
@@ -250,11 +260,11 @@ export default function Transformation({ documents, selected, select, add }: Pro
             {transformationTargets.map(type => <option key={type} value={type}>{capital(type)}</option>)}
           </select></label>
           <div className="actions">
-            <button type="button" className="button button-primary" disabled={!source || running} onClick={() => { void start(true) }}>Generate draft</button>
+            <button type="button" className="button button-primary" disabled={!source || running} onClick={() => { void start(true) }}><Swap text={running ? 'Processing…' : 'Generate draft'}/></button>
             <button type="button" className="button" disabled={running} onClick={() => { void start(false) }}>Start with blank fields</button>
           </div>
           {running && <div className="flow-progress"><progress max={100} value={event?.progress} aria-label="Transformation progress" />
-            <p role="status" className="small">{event?.message ?? 'Contacting the local processor…'}</p></div>}
+            <p role="status" className="small"><Swap text={event?.message ?? 'Contacting the processor…'}/></p></div>}
           {error && <p className="issues" role="alert">{error}</p>}
         </div>
       </div>
@@ -267,16 +277,16 @@ export default function Transformation({ documents, selected, select, add }: Pro
       {view === 'generated' && (output.pdf ? <DocumentPreview key={output.pdf.lastModified}
         document={{ id,name:output.pdf.name,kind:'local',added:'',status:'Ready',file:output.pdf,reviews:[] }}
         label="Generated document preview" onPageCount={capturePages} /> :
-        <Panel title="Generated preview">{output.message
+        <div className="viewer-slot preview-placeholder"><Panel title="Generated preview">{output.message
           ? <><p role="alert">{output.message}</p><button className="text-link" type="button" onClick={output.retry}>Retry preview</button></>
-          : <p role="status" className="empty-state">{record ? 'Refreshing document preview…' : 'Create a draft to preview the generated document.'}</p>}</Panel>)}
+          : record ? <Skeleton kind="page" label="Refreshing document preview…"/> : <p className="empty-state">Create a draft to preview the generated document.</p>}</Panel></div>)}
       {view === 'extracted' && <OriginalExtraction draft={record?.original ?? undefined} />}
       {view === 'source' && (source ? <DocumentPreview key={source.id} document={source} /> :
         <Panel title="Original source"><p className="empty-state">{record?.source_name
           ? sourceError || (record.source_id ? 'Opening the saved source…' : 'The original file was removed. Its extracted evidence is retained.')
           : 'Choose a source, upload a file or paste your text.'}</p></Panel>)}
       <Panel title="Edit generated document" actions={session && <span className="draft-save small" role="status" data-state={session.phase}>
-        {({ saving:'Saving…', saved:'Saved', failed:'Save failed' } as const)[session.phase]}
+        {phase === 'saved' && <Tick/>}<Swap text={({ saving:'Saving…', saved:'Saved', failed:'Save failed' } as const)[session.phase]}/>
       </span>}>
         {record && session && checked ? <>
           {session.phase === 'failed' && <div className="notice">
@@ -289,7 +299,7 @@ export default function Transformation({ documents, selected, select, add }: Pro
           </div>}
           <DraftEditor key={'editor-' + id} draft={session.draft} computed={checked} update={draft => draftSessions.modify(id, draft)} />
           <details className="draft-findings" open={!!checked.findings.length || !!checked.warnings.length}>
-            <summary>Validation{checked.findings.length ? ' · ' + checked.findings.length + ' to check' : ''}</summary>
+            <summary><Swap text={checked.findings.length ? 'Validation · ' + checked.findings.length + ' to check' : 'Validation'}/></summary>
             {!output.checked && <p className="muted small" role="status">Checking current edits…</p>}
             {output.message && view !== 'generated' && <p role="alert">{output.message} <button type="button" className="text-link" onClick={output.retry}>Retry</button></p>}
             <ul className="issues">{checked.findings.map((item,index) => <li key={index}>{item.field} · {item.message}</li>)}

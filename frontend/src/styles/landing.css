@@ -67,8 +67,6 @@
 .tab-face { position:relative; transform-origin:50% 100%; filter:drop-shadow(0 2px 0 #d5c7ab) drop-shadow(1px 2px 2px #432f151c) drop-shadow(3px 5px 7px #50391317); transition:filter .28s; }
 .tab-stock { position:absolute; pointer-events:none; overflow:visible; inset:0; width:100%; height:100%; fill:#faf4e6; stroke:#ccbd9e; stroke-width:.8; transition:fill .25s; }
 .tab-paper { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; height:100%; padding:0 6px 2px 0; }
-.tab-paper::after { content:''; position:absolute; height:3px; inset:auto 16% 7px 14%; background:var(--category); transform:scaleX(0); transition:transform .26s; }
-.tab-bank [aria-selected=true] .tab-paper::after { transform:scaleX(1); }
 .tab-bank [aria-selected=true] .tab-stock { fill:#fff9ec; }
 .tab-bank [aria-selected=true] .tab-face { filter:drop-shadow(0 2px 0 #d5c7ab) drop-shadow(2px 5px 5px #51371126); }
 [data-motion=reduced] .tab-bank [aria-selected=true] .tab-face { transform:translateY(-3px); }
@@ -88,8 +86,7 @@
 .paper-edge { display:block; width:100%; height:var(--boundary); margin-top:calc(-.475 * var(--boundary)); margin-bottom:calc(-.105 * var(--boundary)); position:relative; z-index:0; filter:drop-shadow(0 -2px 4px #4b341024); pointer-events:none; }
 #example, .studio footer { background:var(--stone); }
 #example {
-  /* Leave the tab row in view on anchor jumps. Reserve enough room for it
-     to stay put when a short category notice replaces the invoice. */
+  /* Leave the tab row in view on anchor jumps. */
   --index-offset: calc(var(--tab-height) + .42 * var(--boundary) + 16px);
   position:relative;
   isolation:isolate;
@@ -113,8 +110,8 @@
 .sample-caption { display:flex; align-items:center; gap:8px; font:500 .72rem/1.35 var(--mono); color:var(--graphite); letter-spacing:.045em; text-transform:uppercase; }
 .sample-caption .mark::before { width:8px; height:8px; }
 .information-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.sample-content h3, .planned h3 { font-size:clamp(1.35rem,1.72vw,1.85rem); font-weight:650; line-height:1.1; letter-spacing:-.038em; margin:14px 0 18px; }
-.sample-content > p, .planned p { color:var(--muted); line-height:1.65; }
+.sample-content h3 { font-size:clamp(1.35rem,1.72vw,1.85rem); font-weight:650; line-height:1.1; letter-spacing:-.038em; margin:14px 0 18px; }
+.sample-content > p { color:var(--muted); line-height:1.65; }
 .sample-content dl { display:grid; gap:7px; }
 .sample-field { display:grid; grid-template-columns:minmax(66px,auto) minmax(0,1fr) 36px; gap:6px; align-items:center; background:#f4eedf; border:1px solid #decfb577; border-radius:6px; padding:4px 4px 4px 13px; min-height:50px; font-size:.92rem; position:relative; transition:transform .2s,box-shadow .2s; }
 .sample-field dt { color:var(--graphite); }
@@ -134,8 +131,6 @@
 .information .text-link { min-height:44px; font-size:.9rem; color:var(--cobalt); }
 .information .feedback { font-size:.82rem; color:var(--graphite); padding-top:8px; min-height:1.6rem; }
 .information .try-example { margin-top:auto; align-self:flex-start; color:var(--ink); }
-.planned { margin-top:28px; padding:clamp(20px,2vw,36px); display:grid; align-content:start; justify-items:start; }
-.planned .actions { margin-top:20px; }
 .studio footer .frame { border:0; border-top:1px solid var(--rule); }
 .file-overlay { pointer-events:none; position:fixed; inset:16px; z-index:50; border:2px dashed var(--cobalt); background:#faf8f3ee; color:var(--cobalt); display:grid; place-items:center; font-size:clamp(20px,3vw,46px); font-weight:600; }
 #example .frame::before, #example .frame::after { content:''; position:absolute; z-index:-1; width:min(18vw,320px); aspect-ratio:1; top:clamp(135px,12vw,210px); border-radius:50%; background:var(--cobalt); pointer-events:none; }
@@ -201,7 +196,6 @@
   .tab-paper { flex-direction:column; gap:3px; padding:0 2px 3px 0; }
   .index-slot { left:6%; bottom:12px; }
   .tab-bank button:nth-child(-n+3) .tab-stock { overflow:hidden; }
-  .tab-paper::after { bottom:4px; }
   #example { padding-top:9px; scroll-margin-top:18px; }
   .paper-edge { margin-top:calc(-.42 * var(--boundary)); margin-bottom:calc(-.16 * var(--boundary)); }
   #example-title { font-size:clamp(2.15rem,9.35vw,2.75rem); }

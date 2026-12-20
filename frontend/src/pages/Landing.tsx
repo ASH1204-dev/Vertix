@@ -1,9 +1,10 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useRef, useState } from 'react'
 import { ExperiencePicker } from '../components/ExperiencePicker'
 import { loadLandscape, useExperience } from '../hooks/experience'
 import { Link, useNavigate } from 'react-router-dom'
-import { Brand } from '../components/Brand'
 import { demoMode } from '../services/workspace'
+import { transformationTargets } from '../services/contracts'
+import { Brand } from '../components/Brand'
 import { Framework } from '../components/Framework'
 import { useIntakeActions } from '../components/IntakeActions'
 import { ArchiveTabs, categories, useRegistration } from '../components/ArchiveTabs'
@@ -14,8 +15,8 @@ import { useMedia } from '../hooks/useMedia'
 import { useStudioMotion } from '../hooks/useStudioMotion'
 import { FileDrop } from '../components/FileDrop'
 
-const Landscape = lazy(loadLandscape)
-const MarginBranch = lazy(async () => ({ default:(await loadLandscape()).MarginBranch }))
+const Landscape = memo(lazy(loadLandscape))
+const MarginBranch = memo(lazy(async () => ({ default:(await loadLandscape()).MarginBranch })))
 
 export default function Landing() {
   const { setSource } = useIntake()
@@ -24,11 +25,11 @@ export default function Landing() {
   const sakura = useExperience() === 'sakura'
   const root = useRef<HTMLDivElement>(null)
   const [category, setCategory] = useState(0)
-  const [stage, setStage] = useState(1)
-  const intake = useIntakeActions(source => {
+  const intake = useIntakeActions((source, target, draft) => {
     setSource(source)
-    void navigate('/workspace')
-  })
+    void navigate(draft ? '/workspace/transform?draft=' + encodeURIComponent(draft) :
+      target && !demoMode ? '/workspace/transform?type=' + target : '/workspace')
+  }, true)
   const jump = useStudioMotion(root, compact)
   const choose = useRegistration(root, category, setCategory)
 
@@ -56,7 +57,7 @@ export default function Landing() {
           </h1>
           <p className="hero-copy">Upload a file or paste your text.{' '}<span>{sakura ? 'Turn it into a clear, editable document.' : 'Turn messy information into something meaningful.'}</span></p>
           <div className="intake-actions">{intake.actions}</div>
-          {intake.message}
+          {!intake.uploadTarget && intake.message}
           <ArchiveTabs selected={category} choose={choose} />
         </div>
       </section>
@@ -68,27 +69,16 @@ export default function Landing() {
         {sakura && <Suspense fallback={null}><MarginBranch /></Suspense>}
         <div className="frame">
           <h2 id="example-title">See it in <em>action.</em></h2>
-          {categories.map(({ label, message }, index) =>
-            <div role="tabpanel" id={'archive-' + index} aria-labelledby={'index-' + index} hidden={category !== index} key={label}>
-              {index === 0
-                ? <SampleDesk stage={stage} setStage={setStage} onExample={() => {
-                  setSource({ kind:'example' })
-                  void navigate('/workspace')
-                }} />
-                : category === index && <div className="planned panel">
-                  <span className={'mark mark-' + index} data-destination aria-hidden="true" />
-                  <h3>{message}</h3>
-                  <p>{demoMode ? 'You can preview a file locally or explore the sample invoice.' : 'Use a file or paste your notes to start an editable draft.'}</p>
-                  <div className="actions">
-                    {demoMode ? <button type="button" className="button button-primary" onClick={() => {
-                      choose(0)
-                      document.getElementById('index-0')?.focus()
-                    }}>View sample invoice</button> :
-                      <Link className="button button-primary" to={'/workspace/transform?type=' + label.toLowerCase()}>Open {label.toLowerCase()} builder</Link>}
-                    <button type="button" className="button" onClick={intake.choose}>Upload document</button>
-                  </div>
-                </div>}
-            </div>)}
+          <div role="tabpanel" id={'archive-' + category} aria-labelledby={'index-' + category}>
+            <SampleDesk category={category} onUpload={() => intake.choose(transformationTargets[category])}
+              uploadButton={intake.button(transformationTargets[category])} busy={intake.busy} transferring={!!intake.transfer && intake.uploadTarget === transformationTargets[category]}
+              uploadError={intake.uploadTarget === transformationTargets[category] && intake.message} onExample={() => {
+                setSource({ kind:'example' })
+                void navigate('/workspace')
+              }} />
+          </div>
+          {categories.map((item,i) => i !== category &&
+            <div key={item.label} hidden role="tabpanel" id={'archive-' + i} aria-labelledby={'index-' + i} />)}
         </div>
       </section>
     </main>

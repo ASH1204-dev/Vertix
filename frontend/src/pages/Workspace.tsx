@@ -70,6 +70,14 @@ export default function Workspace() {
   return <WorkspaceContents />
 }
 
+function orientPicker(event:React.SyntheticEvent) {
+  if (!(event.target instanceof HTMLSelectElement)) return
+  const select = event.target
+  const box = select.getBoundingClientRect()
+  const below = window.innerHeight-box.bottom
+  select.dataset.above = String(below < Math.min(select.options.length*44+16,320) && box.top > below)
+}
+
 function WorkspaceContents() {
   const workspace = useWorkspaceDepth()
   const { source, setSource } = useIntake()
@@ -80,6 +88,7 @@ function WorkspaceContents() {
   const [sample, setSample] = useState(sampleDocuments[0].id)
   const [sidebar, setSidebar] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
+  const searchTrigger = useRef<HTMLButtonElement>(null)
   const [search, setSearch] = useState(false)
   const [query, setQuery] = useState('')
   const [run, setRun] = useState<PipelineRun>(idle)
@@ -94,6 +103,8 @@ function WorkspaceContents() {
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.altKey || event.isComposing ||
+        (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], dialog:modal'))) return
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearch((open) => !open)
@@ -205,7 +216,7 @@ function WorkspaceContents() {
     }
   }
 
-  return <div ref={workspace} className={'workspace' + (sidebar ? ' workspace-collapsed' : '')}>
+  return <div ref={workspace} onPointerDownCapture={orientPicker} onKeyDownCapture={orientPicker} className={'workspace' + (sidebar ? ' workspace-collapsed' : '')}>
     <a href="#workspace-content" className="skip-link">Skip to workspace content</a>
     <aside className={'workspace-sidebar' + (mobileNav ? ' sidebar-open' : '')}>
       <div className="workspace-brand">
@@ -226,7 +237,7 @@ function WorkspaceContents() {
         <button type="button" className="icon-button workspace-menu" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><Menu size={19} /></button>
         <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to={route('')}>Workspace</Link><ChevronRight size={13} /><span>{current?.label ?? 'Page unavailable'}</span></nav>
         <ExperiencePicker />
-        <button type="button" className="button command-button" aria-label="Search workspace" onClick={() => setSearch(true)}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
+        <button ref={searchTrigger} type="button" className="button command-button" aria-label="Search workspace" onClick={() => setSearch(true)}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
       </header>
       <main className="workspace-content" id="workspace-content">
         <div className="workspace-title"><div><h1>{current?.label ?? 'Page unavailable'}</h1><p>{current?.description ?? 'Choose a workspace page from the navigation.'}</p></div></div>
@@ -252,7 +263,7 @@ function WorkspaceContents() {
         </div>
       </main>
     </div>
-    {search && <Dialog title="Go to a workspace page" onClose={() => { setSearch(false); setQuery('') }}>
+    {search && <Dialog trigger={searchTrigger} title="Go to a workspace page" onClose={() => { setSearch(false); setQuery('') }}>
       <label className="field-icon"><Search size={16} /><input type="search" aria-label="Search workspace pages" placeholder="Type a page name" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <ul className="command-results">{searchResults.map(({ path, label, icon: Icon }) => <li key={path}><Link to={route(path)} onClick={() => { setSearch(false); setQuery('') }}><Icon size={17} /> {label}<ArrowRight size={14} /></Link></li>)}</ul>
       {!searchResults.length && <p className="empty-state">No matching workspace pages.</p>}

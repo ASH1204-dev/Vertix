@@ -135,10 +135,10 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
   }
 
   const service = {
-    async upload(file) {
+    async upload(file:File, signal?:AbortSignal) {
       const form = new FormData()
       form.set('document', file)
-      const entry = normalize(await request<WireDocument>('/documents', { method:'POST', body:form }))
+      const entry = normalize(await request<WireDocument>('/documents', { method:'POST', body:form, signal }))
       if (entry.mimeType === 'text/plain') return { ...entry, text:await file.text() }
       return { ...entry, file:new File([file], entry.name, { type:entry.mimeType }) }
     },

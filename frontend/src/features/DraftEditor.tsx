@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import type { DraftTable, DraftValue, FieldDefinition, TransformationDraft } from '../services/contracts'
 
-const blank: DraftValue = { value:null, origin:'missing' }
+const blank: DraftValue = { value:null, origin:'missing', evidence:null }
 const originLabels = { extracted:'Source', manual:'Edited', calculated:'Calculated', missing:'Missing' }
 
 function manual(value: string): DraftValue {
-  return value.trim() ? { value, origin:'manual' } : blank
+  // Field edits merge into the extracted value. Only the original should keep its evidence.
+  return value.trim() ? { value, origin:'manual', evidence:null } : blank
 }
 
 function custom(label: string): FieldDefinition {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Check, CircleAlert, Play } from 'lucide-react'
+import { Swap } from '../components/Motion'
 import { DocumentSelect, Panel, StatusPill } from './DocumentTools'
 import { demoMode } from '../services/workspace'
 import { processingStages } from '../services/contracts'
@@ -27,7 +28,7 @@ export function Pipeline({ documents, selected, select, run, start }: { document
   const index = node ?? current
   const progress = latest?.progress ?? 0
   return <>
-    <Panel title={synthetic ? "Document processing simulation" : "Document processing"} actions={<StatusPill>{status}</StatusPill>}>
+    <Panel title={synthetic ? "Document processing simulation" : "Document processing"} actions={<StatusPill><Swap text={status}/></StatusPill>}>
       <div className="pipeline-controls">
         <DocumentSelect documents={documents} selected={selected} select={select} samplesOnly={demoMode} />
         {synthetic && <label className="checkbox"><input type="checkbox" checked={fail} onChange={(event) => setFail(event.target.checked)} /> Simulate an OCR failure</label>}

@@ -58,10 +58,15 @@ function Emblem({ blossom, lifted }: { blossom:boolean; lifted:boolean }) {
       track.progress = goal
       return
     }
+    const surface = icon.current!
+    const squash = subtle ? null : gsap.timeline()
+      .to(surface,{scaleX:1.055,scaleY:.9,duration:.07,ease:'power2.in'})
+      .to(surface,{scaleX:.96,scaleY:1.075,duration:.13,ease:'power2.out'})
+      .to(surface,{scaleX:1,scaleY:1,duration:blossom ? .23 : .17,ease:'back.out(1.4)',clearProps:'transform'})
     const movement = gsap.to(track, {
       progress:goal, duration:(subtle ? .23 : .44) * Math.abs(track.progress - goal), ease:'power2.inOut',
     })
-    return () => { movement.kill() }
+    return () => { movement.kill(); squash?.kill(); gsap.set(surface,{clearProps:'transform'}) }
   }, [blossom, reduced, subtle])
 
   useLayoutEffect(() => {

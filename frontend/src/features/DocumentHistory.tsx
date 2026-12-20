@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Download, FileText, Plus, Search } from 'lucide-react'
+import { HoldConfirm, Skeleton, Swap, notify } from '../components/Motion'
 import { Dialog } from '../components/Dialog'
 import { usePreferences } from '../hooks/Preferences'
 import { draftStatusLabels, transformationTargets } from '../services/contracts'
@@ -88,10 +89,12 @@ export default function DocumentHistory() {
         draftSessions.forget(entry.id)
         setNotice('Document deleted.')
       }
+      notify(kind === 'delete' ? 'Document deleted.' : kind === 'duplicate' ? 'Copy saved.' : 'Document renamed.')
       setAction(undefined)
       setOffset(0)
       refresh(value => value + 1)
     } catch (error) {
+      notify('Could not update the document.',true)
       setActionError(errorMessage(error, 'Could not update the document.'))
     } finally { setWorking(false) }
   }
@@ -130,11 +133,14 @@ export default function DocumentHistory() {
         </select></label>
         <button className="text-link" type="button" onClick={() => refresh(value => value + 1)}>Refresh history</button>
       </div>
-      <p className="small" role="status">{notice || (busy ? 'Loading saved documents…' : '')}</p>
+      <p className="small" role="status"><Swap text={notice || (busy ? 'Loading saved documents…' : '')}/></p>
       {!busy && result?.error && <p role="alert">{result.error}</p>}
       {!busy && result?.data?.items.length === 0 && <p className="empty-state">{query || target
         ? 'No documents match your search.' : 'Your saved drafts and generated documents appear here.'}</p>}
     </Panel>
+    {busy && !result?.data?.items.length && <div className="history-grid" aria-hidden="true">
+      {[1,2,3].map(key => <Skeleton key={key} kind="card" label="Loading saved documents…"/>)}
+    </div>}
     {!!result?.data?.items.length && <ul className="history-grid" aria-busy={busy} ref={grid}>
       {result.data.items.map(entry => <li key={entry.id} data-flip-id={entry.id} className="history-flip">
         <article className="panel history-card">
@@ -169,7 +175,7 @@ export default function DocumentHistory() {
       <p className="muted small">Find previously processed PDFs, images and pasted text, along with their extraction and review records.</p>
     </Panel>
     {action && <Dialog title={title(action.kind) + ' document'} busy={working} onClose={() => setAction(undefined)}>
-      <form onSubmit={event => { event.preventDefault(); void apply() }}>
+      <form onSubmit={event => { event.preventDefault(); if (action.kind !== 'delete') void apply() }}>
         {action.kind === 'rename' ? <label className="stack-field">Document name
           <input autoFocus maxLength={120} required value={name} onChange={event => setName(event.target.value)} />
         </label> : <p>{action.kind === 'delete'
@@ -178,8 +184,10 @@ export default function DocumentHistory() {
         {actionError && <p className="issues" role="alert">{actionError}</p>}
         <div className="actions">
           <button className="button" type="button" disabled={working} onClick={() => setAction(undefined)}>Cancel</button>
-          <button className={action.kind === 'delete' ? 'button danger' : 'button button-primary'} disabled={working || (action.kind === 'rename' && !name.trim())}
-            type="submit">{working ? 'Working…' : title(action.kind) + ' document'}</button>
+          {action.kind === 'delete'
+            ? <HoldConfirm busy={working} confirm={apply}>delete document</HoldConfirm>
+            : <button className="button button-primary" disabled={working || (action.kind === 'rename' && !name.trim())}
+              type="submit">{working ? 'Working…' : title(action.kind) + ' document'}</button>}
         </div>
       </form>
     </Dialog>}

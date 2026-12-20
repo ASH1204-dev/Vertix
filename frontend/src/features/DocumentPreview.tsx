@@ -1,17 +1,20 @@
+import type { ReactNode } from 'react'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FileText, ChevronLeft, ChevronRight, Maximize2, Minimize2, Minus, Plus, Scaling, MoveHorizontal } from 'lucide-react'
 import { demoMode, errorMessage, liveService } from '../services/workspace'
 import { Flip } from './flip'
 import { usePreferences } from '../hooks/Preferences'
 import type { Document, FieldName } from '../services/contracts'
+import { PageLoader, Skeleton } from '../components/Motion'
 import { PreviewStage } from './PreviewStage'
 
 const PdfPreview = lazy(() => import('./PdfPreview'))
 
 const currency = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' })
 
-export function DocumentPreview({ document, highlight = false, label = 'Source preview', onPageCount }: {
+export function DocumentPreview({ document, highlight = false, label = 'Source preview', onPageCount, samplePage }: {
   document: Document
+  samplePage?: (close: () => void) => ReactNode
   highlight?: boolean | FieldName
   label?: string
   onPageCount?: (count: number) => void
@@ -113,17 +116,17 @@ export function DocumentPreview({ document, highlight = false, label = 'Source p
             <button ref={expandButton} type="button" className="icon-button" aria-expanded={expanded}
               title={expanded ? 'Exit expanded view' : 'Expand preview'} aria-label={expanded ? 'Exit expanded view' : 'Expand preview'}
               onClick={() => toggle(!expanded)}>
-              {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              {expanded ? <Minimize2 className="icon-in" size={16} /> : <Maximize2 className="icon-in" size={16} />}
             </button>
           </div>
         </div>
-        {pdf && file ? <Suspense fallback={<div className="viewer-stage" role="status">Opening PDF viewer…</div>}><PdfPreview file={file} page={page} onLoad={setPageCount} {...preview} /></Suspense> :
+        {pdf && file ? <Suspense fallback={<PageLoader/>}><PdfPreview file={file} page={page} onLoad={setPageCount} {...preview} /></Suspense> :
           <>
             {sourceError ? <div className="viewer-stage"><div><p role="alert">{sourceError}</p>
             <button type="button" className="text-link" onClick={() => { setSourceError(''); setRetry(value => value + 1) }}>Retry preview</button></div></div> :
             sourceText !== undefined ? <div className="viewer-stage" data-lenis-prevent tabIndex={0} role="region" aria-label="Document page"><pre className="input-preview saved-source-text">{sourceText}</pre></div> :
-            !file && kind === 'local' ? <div className="viewer-stage" role="status">Opening saved source…</div> : <PreviewStage {...preview} aspect={original ? .88 : aspect}>
-              {original && <div className="sample-sheet">
+            !file && kind === 'local' ? <PageLoader/> : <PreviewStage {...preview} tilt={!!samplePage && !expanded} aspect={original || samplePage ? .88 : aspect}>
+              {samplePage ? samplePage(() => { if (expanded) toggle(false) }) : original && <div className="sample-sheet">
                 <div><strong>INVOICE</strong><span className={highlight === 'invoiceId' ? 'marked' : undefined}>{original.invoiceId}</span></div>
                 <p><span className={highlight === 'vendor' ? 'marked' : undefined}>{original.vendor}</span></p><small>SYNTHETIC SAMPLE</small>
                 <hr />
@@ -132,8 +135,9 @@ export function DocumentPreview({ document, highlight = false, label = 'Source p
                   <b className={highlight === true ? 'example-evidence' : highlight === field ? 'marked' : undefined}>{currency.format(Number(original?.[field]))}</b>
                 </p>)}
               </div>}
+              {file && !aspect && !imageError && <Skeleton kind="page" label="Opening image…"/>}
               {file && imageError && <p role="alert">This image could not be decoded.</p>}
-              {file && url && !imageError && <img src={url} alt={file.name}
+              {file && url && !imageError && <img className={aspect ? 'handoff' : 'media-wait'} src={url} alt={file.name}
                 onLoad={({ currentTarget }) => setAspect(currentTarget.naturalWidth / currentTarget.naturalHeight)}
                 onError={() => setImageError(true)} />}
             </PreviewStage>}
