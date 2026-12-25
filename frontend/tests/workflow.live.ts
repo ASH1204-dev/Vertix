@@ -30,6 +30,7 @@ test.afterEach(async ({ request }) => {
 test('PDF intake runs Ollama, persists the source and exports reviewed values', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read','clipboard-write'])
   await page.goto('/')
+  await page.getByRole('button',{ name:/skip intro/i }).click()
   const fileChooser = page.waitForEvent('filechooser')
   await page.locator('.site-hero').getByRole('button', {name:'Upload document'}).click()
   const file = await fileChooser
@@ -92,6 +93,7 @@ test('PNG uses OCR and stores one record for duplicate uploads', async ({ page }
 
 test('pasted text is stored and processed with the model', async ({page}) => {
   await page.goto('/')
+  await page.getByRole('button',{ name:/skip intro/i }).click()
   await page.getByRole('button', {name:'Paste text'}).click()
   await page.getByRole('textbox', {name:'Text to organize'}).fill(invoiceText)
   await page.getByRole('button', {name:'Continue'}).click()

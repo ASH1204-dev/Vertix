@@ -20,7 +20,8 @@ class AIProvider(Protocol):
 
 async def bounded_json(client, method, path, *, limit=1_048_576, **kwargs):
     body = bytearray()
-    async with client.stream(method, path, headers={'Accept-Encoding': 'identity'}, **kwargs) as response:
+    headers = {**kwargs.pop('headers', {}), 'Accept-Encoding': 'identity'}
+    async with client.stream(method, path, headers=headers, **kwargs) as response:
         response.raise_for_status()
         if response.headers.get('content-encoding', 'identity').lower() != 'identity':
             raise ValueError('Unexpected provider response encoding.')

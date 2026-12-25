@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-experience="sakura">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f1e2">
+  <meta name="theme-color" content="#232a32">
   <style>html { background: #f7f1e2; }html[data-experience=sakura] { background: #232a32; }</style>
   <script>
     try {
-      if (localStorage.getItem('vertix-experience') === 'sakura') {
-        document.documentElement.dataset.experience = 'sakura'
-        document.querySelector('meta[name="theme-color"]').content = '#232a32'
+      if (localStorage.getItem('vertix-experience') === 'bauhaus') {
+        document.documentElement.dataset.experience = 'bauhaus'
+        document.querySelector('meta[name="theme-color"]').content = '#f7f1e2'
       }
-    } catch { /* Default to Bauhaus when storage is unavailable. */ }
+    } catch { /* Keep Sakura Horizon when preferences are unavailable. */ }
   </script>
   <meta name="description" content="Upload a document or paste your text. Get the information you need.">
   <link rel="icon" type="image/svg+xml" href="/vertix.svg">

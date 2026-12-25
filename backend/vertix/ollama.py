@@ -67,7 +67,7 @@ class Ollama:
         compact_schema = generation_schema(original_schema)
         payload = {
             'model': model, 'stream': False, 'format': original_schema if schema is Invoice else compact_schema, 'keep_alive': '90s',
-            'options': {'num_ctx': self.config.context_tokens, 'num_predict': self.config.generation_tokens,
+            'options': {'num_ctx': getattr(schema, 'local_context', self.config.context_tokens), 'num_predict': self.config.generation_tokens,
                         'temperature': self.config.temperature, 'seed': 42},
             'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}],
         }

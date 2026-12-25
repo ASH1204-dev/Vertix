@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertix entrance study</title>
+<link rel="stylesheet" href="stage.css">
+<main>
+  <div class="runway">
+    <div class="screen">
+      <div class="scene" aria-hidden="true">
+        <picture><source media="(max-aspect-ratio: 1/1)"><img class="art" alt=""></picture>
+        <div id="type"></div>
+      </div>
+      <div id="edge" aria-hidden="true"></div>
+      <img id="home" tabindex="-1" alt="">
+      <canvas aria-hidden="true"></canvas>
+      <div class="controls">
+        <button id="pause" aria-label="Pause ambient movement" title="Pause ambient movement">
+          <svg width="15" height="16" viewBox="0 0 15 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm6 0h3v12H9z"/></svg>
+        </button>
+        <span>Scroll to enter</span>
+        <button id="skip">Skip intro</button>
+      </div>
+    </div>
+  </div>
+  <footer><span>Homepage capture only</span><button id="again">Replay</button><a href="index.html">All concepts</a></footer>
+</main>
+<script src="scene.js"></script>
+</html>

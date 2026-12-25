@@ -1,0 +1,11 @@
+.deck-example{display:grid;grid-template-columns:1fr 42%;gap:5%;margin-top:clamp(58px,8vw,124px);border-top:1px solid var(--draft-line);padding-top:48px;align-items:center;position:relative}
+.deck-example h2{font-size:clamp(1.9rem,3vw,3.3rem);letter-spacing:-.05em;line-height:1.1;margin-bottom:14px}
+[data-experience=sakura] .deck-example h2{font-family:var(--book)}
+.deck-example p{line-height:1.65;font-size:clamp(.85rem,1vw,1.1rem)}
+.deck-example button{font-size:clamp(.74rem,.9vw,1rem);margin:18px 14px 22px 0;border-bottom:2px solid transparent;padding:7px 0}
+.deck-example button[aria-pressed=true]{border-color:var(--button);font-weight:650}
+.desk-example-page{display:grid;align-content:center;gap:14px;aspect-ratio:16/9;background:var(--sheet);box-shadow:var(--lift);padding:7%;transition:background .24s,color .24s}
+.desk-example-page[data-designed=true]{background:#143c3a;color:#e9f4e9}
+.desk-example-page small{font:400 .72rem var(--mono)}
+.desk-example-page strong{font:400 clamp(1.4rem,2.4vw,2.7rem)/1.16 Georgia,serif}
+@media(max-width:767px){.deck-example{grid-template-columns:1fr;gap:24px}.deck-example button{margin-right:9px}}

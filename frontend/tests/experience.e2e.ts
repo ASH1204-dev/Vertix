@@ -1,11 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startInBauhaus } from './savedTheme'
+
+test.beforeEach(startInBauhaus)
 
 async function choose(page:Page, name:'Bauhaus Studio'|'Sakura Horizon') {
   await page.getByRole('button', { name:'Switch to ' + name, exact:true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-experience', name.startsWith('B') ? 'bauhaus' : 'sakura')
 }
 
-test('default art stays lightweight, keyboard choice persists, reduced motion stays still', async ({ page }) => {
+test('saved Bauhaus stays lightweight, keyboard choice persists, reduced motion stays still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'reduce' })
   await page.goto('/')
   await expect(page.locator('.framework')).toBeVisible()
@@ -52,7 +55,7 @@ test('emblem previews both destinations and reverses without applying them', asy
   await expect(button.locator('.filaments')).toHaveCSS('opacity','1')
   const flower = await paths()
   expect(flower.every((path,i) => path !== geometry[i])).toBe(true)
-  expect(await preference()).toBeNull()
+  expect(await preference()).toBe('bauhaus')
   await expect(page.locator('.framework')).toBeVisible()
   await page.mouse.move(15,15)
   await expect.poll(paths).toEqual(geometry)

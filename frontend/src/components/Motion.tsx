@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { AlertTriangle, Copy } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
+import { Check, Copy } from 'lucide'
+import { StateIcon } from './StateIcon'
 import { useTiming } from '../hooks/motion'
 import { notices } from '../hooks/notices'
 import type { Notice } from '../hooks/notices'
@@ -37,14 +39,7 @@ export function Tick() {
 }
 
 export function CopyIcon({ copied }: { copied:boolean }) {
-  const [last,setLast] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const start = requestAnimationFrame(() => setLast(true))
-    const timer = window.setTimeout(() => setLast(false),1600)
-    return () => { cancelAnimationFrame(start); clearTimeout(timer) }
-  },[copied])
-  return copied && last ? <Tick /> : <Copy size={15} className="icon-in" />
+  return <StateIcon icon={copied ? Check : Copy} size={15} />
 }
 
 export { notify } from '../hooks/notices'

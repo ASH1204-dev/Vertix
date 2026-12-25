@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertix entrance studies</title>
+<link rel="stylesheet" href="review.css">
+<header><strong>Vertix</strong><h1>Entrance studies</h1><a href="#frames">Storyboards</a></header>
+<main>
+  <section id="viewer" aria-label="Interactive mockup">
+   <div class="bar">
+    <nav aria-label="Entrance concept"></nav>
+    <label>Reveal <select id="theme"><option value="sakura">Sakura Horizon</option><option value="bauhaus">Bauhaus</option></select></label>
+   </div>
+   <div id="film"><iframe title="Entrance preview" src="about:blank"></iframe></div>
+   <div class="transport">
+    <button id="play">Play</button>
+    <input type="range" id="seek" aria-label="Scroll progress" min="0" max="1000" value="0">
+    <output for="seek">0%</output>
+    <a id="launch">Try scrolling</a>
+   </div>
+   <p class="note">Drag to scrub either way. The scroll demo opens on its own page. Each ending is a screenshot of the existing homepage.</p>
+  </section>
+  <section id="frames" aria-label="Storyboards">
+    <h2>Storyboards</h2>
+    <p>Generated art and original lettering, composed in a browser. Select any frame for the full resolution capture. The final frame comes directly from Vertix.</p>
+  </section>
+  <section id="plan">
+    <h2>How it would fit</h2>
+    <p>Limit the entrance to the first unanchored visit to the landing page. Open the selected experience immediately for returning visitors, reduced motion, direct links, workspace and account routes. Keep the existing preference and navigation intact.</p>
+    <p>Use the existing GSAP and Lenis tick. A sticky viewport supplies about one screen of travel, shortened on phones. One reversible ScrollTrigger maps position to progress with a smooth acceleration and release. Native scrolling, touch, keyboard and Skip intro remain available. No delay or snap points.</p>
+    <p>These are isolated studies. Timings in the films illustrate one scroll speed. Performance estimates use the original PNGs and exclude the homepage screenshots. See the <a href="README.md">implementation notes</a> for the handoff, fallbacks and cleanup.</p>
+  </section>
+</main>
+<script src="studies.js"></script>
+<script src="review.js"></script>
+</html>

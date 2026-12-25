@@ -137,7 +137,49 @@ def pdf_pages(path: Path, settings: dict, inspect_only: bool) -> list[dict]:
                 plumber.close()
 
 
+def study_pages(path: Path, settings: dict) -> list[dict]:
+    """Keep only compact text. Close each PDFium page, bitmap and PIL view before advancing."""
+    pages, used = [], 0
+    with pdfium.PdfDocument(path) as doc, path.open('rb') as stream:
+        fallback = None
+        if not 1 <= len(doc) <= settings['max_pages']:
+            raise VertixError(f"Presentation Studio accepts up to {settings['max_pages']} pages.")
+        for i in range(len(doc)):
+            with closing(doc[i]) as page:
+                with closing(page.get_textpage()) as layer:
+                    text = layer.get_text_bounded().replace('\r', '').strip()
+                source = 'pdf_text'
+                if not text and not any(page.get_objects()):
+                    # Some writers inline the page's content stream. PDFium reports an
+                    # empty page for these files, even though the text layer is readable.
+                    if fallback is None:
+                        overwrite_configuration(zlib_maximum_output_length=4194304,
+                                                array_based_stream_maximum_output_length=4194304,
+                                                stream_parsing_work_maximum_count=250000)
+                        fallback = PdfReader(stream, xref_stream_maximum_entries=100000,
+                                             xref_rebuild_maximum_entries=100000)
+                    text = fallback.pages[i].extract_text().strip()
+                if not usable(text) and (not text or '\ufffd' in text or any(
+                        obj.type == pdfium.raw.FPDF_PAGEOBJ_IMAGE for obj in page.get_objects())):
+                    width, height = page.get_size()
+                    if not all(math.isfinite(d) and d > 0 for d in (width, height)):
+                        raise VertixError('Invalid PDF page dimensions.')
+                    scale = min(3, 2400/max(width, height), math.sqrt(min(settings['max_image_pixels'], 4000000)/(width*height)))
+                    with closing(page.render(scale=scale, grayscale=True)) as bitmap:
+                        with bitmap.to_pil() as image:
+                            scanned = recognize(image, settings)
+                    if scanned:
+                        text, source = scanned, 'ocr'
+                used += len(text)
+                if used > settings['max_text_chars']:
+                    raise VertixError('Source exceeds 140,000 characters. Split the PDF into chapters.')
+                pages.append({'page': i+1, 'text': text, 'source': source})
+    return pages
+
+
 def parse(operation: str, path: Path, mime: str, settings: dict) -> list[dict]:
+    if operation == 'study' and mime == 'application/pdf':
+        return study_pages(path, settings)
     if mime == 'application/pdf':
         return pdf_pages(path, settings, operation == 'inspect')
     if mime == 'text/plain':

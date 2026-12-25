@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Swap, Tick, Skeleton, notify } from '../components/Motion'
-import { Download } from 'lucide-react'
+import { Check, Download } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
+import { useActionFeedback } from '../hooks/useActionFeedback'
 import { useIntakeActions } from '../components/IntakeActions'
 import { FileDrop } from '../components/FileDrop'
 import type { InputSource } from '../hooks/Intake'
@@ -108,10 +110,12 @@ function ExportControls({ record, checked, pageCount, active }: {
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const feedback = useActionFeedback()
   const image = format === 'png' || format === 'jpeg'
   const selectedPage = Math.min(page, Math.max(1,pageCount))
   async function download() {
     if (busy || active.current) return
+    feedback.clear()
     setBusy(true)
     setMessage('')
     const task = new AbortController()
@@ -119,6 +123,7 @@ function ExportControls({ record, checked, pageCount, active }: {
     try {
       const current = await draftSessions.flush(record.id)
       await downloadSavedDraft(current, format, selectedPage, task.signal)
+      feedback.complete(format)
       setMessage('Download started.')
       void liveService.getDraft(record.id, task.signal).then(saved => {
         if (!task.signal.aborted) draftSessions.adopt(saved)
@@ -133,13 +138,13 @@ function ExportControls({ record, checked, pageCount, active }: {
 
   return <div className="draft-stack">
     <div className="actions">
-      <label className="stack-field">Export format<select className="export-format" value={format} onChange={event => setFormat(event.target.value as TransformationFormat)}>
+      <label className="stack-field">Export format<select className="export-format" value={format} onChange={event => { feedback.clear(); setFormat(event.target.value as TransformationFormat) }}>
         {formats.map(value => <option key={value} value={value}>{value.toUpperCase()}</option>)}
       </select></label>
       {image && <label className="stack-field">Image page<input type="number" min={1} max={pageCount || 1} disabled={!pageCount}
-        value={selectedPage} onChange={event => setPage(Math.max(1,Number(event.target.value) || 1))} /></label>}
+        value={selectedPage} onChange={event => { feedback.clear(); setPage(Math.max(1,Number(event.target.value) || 1)) }} /></label>}
       <button type="button" className="button button-primary" disabled={busy || (image && (!checked || !pageCount))}
-        onClick={() => { void download() }}><Download size={15} /> <Swap text={busy ? 'Preparing file…' : 'Download document'}/></button>
+        onClick={() => { void download() }}><StateIcon icon={feedback.completed === format ? Check : Download} size={15} /> <Swap text={busy ? 'Preparing file…' : 'Download document'}/></button>
     </div>
     {image && <p className="muted small">{pageCount ? pageCount + ' pages. Each download contains the selected page.' : 'Open the generated preview to select an image page.'}</p>}
     <p className="small" role="status"><Swap text={message}/></p>

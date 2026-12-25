@@ -166,6 +166,9 @@ th { color: var(--muted); }
 .auth-inner { display: grid; gap: 11px; padding: 25px; }
 .auth-inner form { display: grid; gap: 12px; margin-top: 8px; }
 .auth-inner form button { justify-content: space-between; }
+.password-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.auth-inner .password-control .icon-button { width: 44px; height: auto; justify-content: center; }
+.password-control input::-ms-reveal { display: none; }
 .auth-back { font-size: .75rem; }
 .auth-links { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: .74rem; }
 .auth-links a:hover { color: var(--accent-ink); }

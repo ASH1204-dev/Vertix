@@ -1,0 +1,112 @@
+import { expect, test } from '@playwright/test'
+import type { Locator } from '@playwright/test'
+
+const shape = (button: Locator) => button.locator('svg path').getAttribute('d')
+
+for (const theme of ['bauhaus', 'sakura']) {
+  test(theme + ' morphs sample actions only when they succeed', async ({ context, page }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.addInitScript(experience => localStorage.setItem('vertix-experience', experience), theme)
+    await page.emulateMedia({ reducedMotion:'reduce' })
+    await page.goto('/#example')
+    const button = (name: string) => page.getByRole('button', { name, exact:true })
+    const pencil = await shape(button('Edit'))
+    await button('Edit').click()
+    const save = await shape(button('Save'))
+    expect(save).not.toBe(pencil)
+    await page.getByRole('textbox', { name:'Vendor', exact:true }).fill('')
+    await expect(button('Save')).toBeDisabled()
+    await page.getByRole('textbox', { name:'Vendor', exact:true }).fill('Synthetic supplier')
+    await button('Save').click()
+    const check = await shape(button('Edit'))
+    expect(check).not.toBe(pencil)
+    expect(check).not.toBe(save)
+    const copy = await shape(button('Copy Vendor'))
+    expect(copy).not.toBe(check)
+    await button('Copy Vendor').click()
+    await expect.poll(() => shape(button('Copy Vendor'))).toBe(check)
+
+    await button('Download').click()
+    const download = button('Download example')
+    const initial = await shape(download)
+    const transfer = page.waitForEvent('download')
+    await download.click()
+    expect((await transfer).suggestedFilename()).toBe('vertix-example.json')
+    await expect.poll(() => shape(download)).toBe(check)
+    await expect.poll(() => shape(download)).toBe(initial)
+  })
+}
+
+test('a rejected copy keeps the clipboard icon', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('Clipboard denied')) },
+    })
+  })
+  await page.goto('/#example')
+  const copy = page.getByRole('button', { name:'Copy Vendor', exact:true })
+  const initial = await shape(copy)
+  await copy.click()
+  await expect(page.getByText('Select the value and copy it manually.')).toBeVisible()
+  expect(await shape(copy)).toBe(initial)
+})
+
+test('password SVG morphs through intermediate shapes and reverses by keyboard', async ({ page }) => {
+  await page.goto('/signup')
+  const password = page.getByLabel('Password', { exact:true })
+  const confirm = page.getByLabel('Confirm password', { exact:true })
+  const show = page.getByRole('button', { name:'Show password', exact:true })
+  await password.fill('synthetic password')
+  const initial = await shape(show)
+  const track = show.locator('path').evaluate(async path => {
+    const frames = new Set<string | null>()
+    const observer = new MutationObserver(() => frames.add(path.getAttribute('d')))
+    observer.observe(path, { attributes:true, attributeFilter:['d'] })
+    path.closest('button')!.click()
+    await new Promise(resolve => setTimeout(resolve, 700))
+    observer.disconnect()
+    return frames.size
+  })
+  expect(await track).toBeGreaterThan(2)
+  await expect(password).toHaveAttribute('type', 'text')
+  await expect(confirm).toHaveAttribute('type', 'password')
+  const hide = page.getByRole('button', { name:'Hide password', exact:true })
+  expect(await shape(hide)).not.toBe(initial)
+  await hide.focus()
+  await page.keyboard.press('Space')
+  await expect(password).toHaveAttribute('type', 'password')
+  await expect(password).toHaveValue('synthetic password')
+  await expect(show).toBeFocused()
+  await expect.poll(() => shape(show)).toBe(initial)
+})
+
+test('mobile menu, preview and search keep accessible state', async ({ page }) => {
+  await page.setViewportSize({ width:390, height:780 })
+  await page.addInitScript(() => localStorage.setItem('vertix-preferences-v1', JSON.stringify({ motion:'reduced' })))
+  await page.goto('/workspace')
+  const menu = page.getByRole('button', { name:'Toggle workspace navigation' })
+  const initial = await shape(menu)
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  expect(await shape(menu)).not.toBe(initial)
+  await menu.click()
+  expect(await shape(menu)).toBe(initial)
+
+  const search = page.getByRole('button', { name:'Search workspace', exact:true })
+  await search.click()
+  await expect(page.getByRole('searchbox', { name:'Search workspace pages' })).toBeFocused()
+  expect(await shape(page.getByRole('button', { name:'Close dialog' }))).toBeTruthy()
+  await page.keyboard.press('Escape')
+  await expect(search).toBeFocused()
+
+  await page.goto('/#example')
+  const expand = page.getByRole('button', { name:'Expand preview' })
+  const collapsed = await shape(expand)
+  await expand.click()
+  const minimise = page.getByRole('button', { name:'Exit expanded view' })
+  await expect(minimise).toHaveAttribute('aria-expanded', 'true')
+  expect(await shape(minimise)).not.toBe(collapsed)
+  await page.keyboard.press('Escape')
+  await expect(expand).toBeFocused()
+  expect(await shape(expand)).toBe(collapsed)
+})

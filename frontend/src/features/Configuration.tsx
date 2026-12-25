@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, RotateCcw, Sparkles } from 'lucide-react'
+import { RotateCcw, Sparkles } from 'lucide-react'
+import { CopyIcon } from '../components/Motion'
+import { useActionFeedback } from '../hooks/useActionFeedback'
 import { Link } from 'react-router-dom'
 import { usePreferences } from '../hooks/Preferences'
 import { demoMode, errorMessage, liveService, onlineMode } from '../services/workspace'
@@ -39,11 +41,13 @@ export function Playground() {
   const [limit, setLimit] = useState(256)
   const [message, setMessage] = useState('')
   const [response, setResponse] = useState('')
+  const copyFeedback = useActionFeedback()
   const [loading, setLoading] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => { window.clearTimeout(timer.current); request.current?.abort() }, [])
 
   function generate() {
+    copyFeedback.clear()
     if (!prompt.trim()) { setMessage(demoMode ? 'Enter a prompt to generate a sample response.' : 'Enter a prompt.'); return }
     if (!demoMode) {
       request.current?.abort()
@@ -85,11 +89,18 @@ export function Playground() {
           {demoMode && <><label className="stack-field">Temperature · {temperature}<input type="range" min={0} max={1} step={.1} value={temperature} onChange={(event) => setTemperature(Number(event.target.value))} /></label>
           <label className="stack-field">Max tokens<select value={limit} onChange={(event) => setLimit(Number(event.target.value))}>{[128, 256, 512].map((value) => <option key={value}>{value}</option>)}</select></label></>}
         </div>
-        <div className="actions"><button type="button" disabled={loading || (!demoMode && !installed.includes(activeModel))} className="button button-primary" onClick={generate}><Sparkles size={16} /> {demoMode ? "Generate sample" : "Generate"}</button><button type="button" className="button" onClick={() => { window.clearTimeout(timer.current); request.current?.abort(); setLoading(false); setPrompt(''); setResponse(''); setMessage('') }}><RotateCcw size={15} /> Clear</button></div>
+        <div className="actions"><button type="button" disabled={loading || (!demoMode && !installed.includes(activeModel))} className="button button-primary" onClick={generate}><Sparkles size={16} /> {demoMode ? "Generate sample" : "Generate"}</button><button type="button" className="button" onClick={() => { window.clearTimeout(timer.current); request.current?.abort(); copyFeedback.clear(); setLoading(false); setPrompt(''); setResponse(''); setMessage('') }}><RotateCcw size={15} /> Clear</button></div>
         {message && <p className="muted small" role="status">{message}</p>}
       </Panel>
       <Panel title="Response" actions={<StatusPill>{demoMode ? "Synthetic example" : "Local inference"}</StatusPill>}>
-        {loading ? <p className="empty-state" role="status">{demoMode ? "Preparing sample response…" : "Waiting for Ollama…"}</p> : response ? <><pre className="workspace-code">{response}</pre><button className="button" type="button" onClick={() => { void navigator.clipboard.writeText(response).then(() => setMessage(demoMode ? 'Sample copied.' : 'Response copied.'), () => setMessage('Clipboard unavailable.')) }}><Copy size={15} /> Copy</button></> : <p className="empty-state">{demoMode ? "Generate a sample to inspect the response format." : "Run a prompt to see the model response."}</p>}
+        {loading ? <p className="empty-state" role="status">{demoMode ? "Preparing sample response…" : "Waiting for Ollama…"}</p> : response ? <><pre className="workspace-code">{response}</pre><button className="button" type="button" onClick={() => {
+          copyFeedback.clear()
+          if (!navigator.clipboard) { setMessage('Clipboard unavailable.'); return }
+          void navigator.clipboard.writeText(response).then(() => {
+            copyFeedback.complete(response)
+            setMessage(demoMode ? 'Sample copied.' : 'Response copied.')
+          }, () => setMessage('Clipboard unavailable.'))
+        }}><CopyIcon copied={copyFeedback.completed === response} /> Copy</button></> : <p className="empty-state">{demoMode ? "Generate a sample to inspect the response format." : "Run a prompt to see the model response."}</p>}
       </Panel>
     </div>
   </>

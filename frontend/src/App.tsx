@@ -8,6 +8,7 @@ import { onlineGeneration, onlineMode, subscribeOnline } from './services/online
 
 const Workspace = lazy(() => import('./pages/Workspace'))
 const Auth = lazy(() => import('./pages/Auth'))
+const PresentationStudio = lazy(() => import('./features/presentations/PresentationStudio'))
 
 function AppRoutes() {
   const { pathname } = useLocation()
@@ -20,6 +21,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/workspace/*" element={<Workspace />} />
+      <Route path="/presentations" element={<PresentationStudio />} />
       <Route path="/login" element={<Auth mode="login" />} />
       <Route path="/signup" element={<Auth mode="signup" />} />
       <Route path="/reset-password" element={<Auth mode="reset" />} />

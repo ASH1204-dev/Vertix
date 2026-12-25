@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/vertix.svg" type="image/svg+xml">
+  <title>Vertix Liquid Entrance Studies</title>
+</head>
+<body>
+  <div id="liquid-scroll">
+    <div id="liquid-home" inert></div>
+  </div>
+  <div class="liquid-stage" id="liquid-stage" aria-hidden="true">
+    <div class="liquid-fallback">Vertix</div>
+    <canvas id="liquid-canvas"></canvas>
+  </div>
+  <aside class="liquid-gallery" aria-label="Vertix entrance studies" hidden>
+    <div class="liquid-instructions">
+      <h1 id="liquid-title">Liquid Refraction</h1>
+      <p id="liquid-hint">Scroll to open the surface</p>
+      <div class="liquid-progress" aria-hidden="true"></div>
+    </div>
+    <nav class="liquid-controls" aria-label="Entrance concepts">
+      <a href="?concept=refraction">Liquid Refraction</a>
+      <a href="?concept=chromatic">Chromatic Fluid</a>
+      <a href="?concept=tide">Tidal Imprint</a>
+      <button id="liquid-skip" type="button">Skip</button>
+      <button id="liquid-replay" type="button">Replay</button>
+    </nav>
+  </aside>
+  <div class="liquid-entry-actions" id="liquid-entry-actions" hidden>
+    <p>Scroll to enter</p>
+    <button id="liquid-entry-skip" type="button">Skip intro</button>
+  </div>
+  <script type="module" src="./preview.tsx"></script>
+</body>
+</html>

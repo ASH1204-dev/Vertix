@@ -19,7 +19,7 @@ for (const type of ['invoice','receipt','contract','statement','report']) {
         await page.getByRole('button',{ name:'Switch to ' + name, exact:true }).click()
         await expect(page.locator('html')).toHaveAttribute('data-experience',name.startsWith('S') ? 'sakura' : 'bauhaus')
       }
-      await toggle('Sakura Horizon')
+      await toggle('Bauhaus Studio')
       expect(await canvas!.evaluate(node => node.isConnected)).toBe(true)
       await expect(page.getByText('125%', {exact:true})).toBeVisible()
       await page.route(endpoint + '/save', route => route.abort(), { times:1 })
@@ -28,7 +28,7 @@ for (const type of ['invoice','receipt','contract','statement','report']) {
       const entry = page.getByLabel('Folio',{exact:true})
       await entry.fill('Library A')
       await expect(page.locator('.draft-save')).toHaveText('Save failed')
-      await toggle('Bauhaus Studio')
+      await toggle('Sakura Horizon')
       await expect(entry).toHaveValue('Library A')
       expect(new URL(page.url()).searchParams.get('draft')).toBe(draft)
       await page.getByRole('button',{name:'Retry save'}).click()

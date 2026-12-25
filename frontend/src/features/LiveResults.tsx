@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Skeleton, Swap, notify } from '../components/Motion'
+import { CopyIcon, Skeleton, Swap, notify } from '../components/Motion'
 import { Link } from 'react-router-dom'
-import { Copy, Download } from 'lucide-react'
+import { Check, Download } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
+import { useActionFeedback } from '../hooks/useActionFeedback'
 import type { Document, ExtractionReport } from '../services/contracts'
 import { demoMode, errorMessage, liveService } from '../services/workspace'
 import type { PipelineRun } from './Pipeline'
@@ -78,11 +80,14 @@ export function ReportDetails({ report, includeFields = true }: { report: Extrac
 export function ReportActions({ document, report }: { document: Document; report: ExtractionReport }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const feedback = useActionFeedback<'copy' | 'json' | 'csv'>()
   async function download(format: 'json' | 'csv') {
+    feedback.clear()
     setBusy(true)
     try {
       const file = await liveService.export(document.id, format)
       downloadFile('vertix-' + document.id + '.' + format, file)
+      feedback.complete(format)
       setMessage('Download started.')
     } catch (error) { setMessage(errorMessage(error, 'Could not download the report.')) }
     finally { setBusy(false) }
@@ -90,12 +95,13 @@ export function ReportActions({ document, report }: { document: Document; report
   return <>
     <div className="actions">
       <button type="button" className="button" onClick={() => {
+        feedback.clear()
         if (!navigator.clipboard) { setMessage('Clipboard unavailable. Download the results instead.'); return }
         void navigator.clipboard.writeText(JSON.stringify({ kind:report.kind, data:report.data, fields:document.fields }, null, 2))
-          .then(() => { setMessage('Results copied.'); notify('Results copied.') }, () => setMessage('Clipboard unavailable. Download the results instead.'))
-      }}><Copy size={15} /> Copy report</button>
-      <button type="button" className="button" disabled={busy} onClick={() => { void download('json') }}><Download size={15} /> Download report JSON</button>
-      <button type="button" className="button" disabled={busy} onClick={() => { void download('csv') }}><Download size={15} /> Export CSV</button>
+          .then(() => { feedback.complete('copy'); setMessage('Results copied.'); notify('Results copied.') }, () => setMessage('Clipboard unavailable. Download the results instead.'))
+      }}><CopyIcon copied={feedback.completed === 'copy'} /> Copy report</button>
+      <button type="button" className="button" disabled={busy} onClick={() => { void download('json') }}><StateIcon icon={feedback.completed === 'json' ? Check : Download} size={15} /> Download report JSON</button>
+      <button type="button" className="button" disabled={busy} onClick={() => { void download('csv') }}><StateIcon icon={feedback.completed === 'csv' ? Check : Download} size={15} /> Export CSV</button>
     </div>
     <p className="small" role="status"><Swap text={message}/></p>
   </>

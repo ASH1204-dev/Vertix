@@ -27,6 +27,7 @@ from .errors import VertixError
 from .groq import GROQ_ORIGIN, Groq
 from .jobs import CONSENT_VERSION, Worker
 from .ollama import Ollama
+from .presentation_api import Studio, router as presentation_router
 from .parsing import Parser, file_type, safe_name
 from .schemas import (Answer, CloudDocument, Consent, Document, DocumentPage, Fields, Health, Job, JobCreated, Models,
                       OCRStatus, Paste, PlaygroundResult, Process, Prompt, Report, ReviewInput, Status, Storage)
@@ -36,6 +37,7 @@ from .transform_export import MIME, render_export, safe_csv as spreadsheet_cell
 from .transform_types import Draft, Target, blank
 
 router = APIRouter(prefix=API)
+router.include_router(presentation_router)
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -456,6 +458,7 @@ def create_app(config: Settings | None = None, ollama_transport=None, cloud_tran
         state = application.state
         state.settings = settings
         state.parser = Parser(settings)
+        state.studio = Studio(settings)
         if state.parser.scratch.is_dir():
             for folder in state.parser.scratch.iterdir():
                 if not folder.name.startswith(('intake-', 'online-') if online else ('intake-',)):

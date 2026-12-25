@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { startInBauhaus } from './savedTheme'
+
+test.beforeEach(startInBauhaus)
 
 for (const experience of ['bauhaus','sakura']) {
   test(experience+' interrupted underlines settle on the selected tab and respect reduced motion', async ({page}) => {

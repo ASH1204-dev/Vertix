@@ -55,7 +55,7 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
   const path = (id: string) => '/documents/' + encodeURIComponent(id)
   const draftPath = (id: string) => '/drafts/' + encodeURIComponent(id)
 
-  async function response(endpoint: string, init?: RequestInit) {
+  async function response(endpoint: string, init?: RequestInit, timeout = 120_000) {
     init?.signal?.throwIfAborted()
     if (!base) throw new Error(online ? 'The online API requires a configured HTTPS URL ending in /api/v1.' :
       'Vertix requires an HTTP loopback API URL ending in /api/v1.')
@@ -63,7 +63,7 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
     if (online && !session) throw new ApiRequestError('Sign in with a confirmed email to use Online Mode.', 401)
     const headers = session ? new Headers(init?.headers) : init?.headers
     if (session && headers instanceof Headers) headers.set('Authorization', 'Bearer ' + session.token)
-    const signals = [init?.signal, session?.signal, AbortSignal.timeout(120_000)].filter((signal): signal is AbortSignal => !!signal)
+    const signals = [init?.signal, session?.signal, AbortSignal.timeout(timeout)].filter((signal): signal is AbortSignal => !!signal)
     let result: Response
     try {
       result = await fetch(base + endpoint, {
@@ -154,6 +154,15 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
 
   return {
     ...service,
+    async presentation<T>(step: 'pdf' | 'notes' | 'understand' | 'outline' | 'compose' | 'resources',
+                          input: unknown, signal: AbortSignal, consent: boolean): Promise<T> {
+      if (online && !consent) throw new Error('Please confirm the online processing notice.')
+      const init = input instanceof File ? { method:'POST', body:input, headers:{'Content-Type':'application/pdf'} } : json(input)
+      const headers = new Headers(init.headers)
+      if (online) headers.set('X-Vertix-AI-Consent','non-sensitive-v1')
+      const result = await response('/presentations/' + step, { ...init, headers, signal }, 185_000)
+      return result.json() as Promise<T>
+    },
     template: (target: Target, signal: AbortSignal) => request<TransformationDraft>('/transformations/templates/' + target, { signal }),
     async transform(id: string, target: Target, signal: AbortSignal, progress: (event: PipelineEvent) => void) {
       const identity = online?.session()

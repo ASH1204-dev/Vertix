@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { FileText, ChevronLeft, ChevronRight, Maximize2, Minimize2, Minus, Plus, Scaling, MoveHorizontal } from 'lucide-react'
+import { Maximize2, Minimize2 } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
+import { FileText, ChevronLeft, ChevronRight, Minus, Plus, Scaling, MoveHorizontal } from 'lucide-react'
 import { demoMode, errorMessage, liveService } from '../services/workspace'
 import { Flip } from './flip'
 import { usePreferences } from '../hooks/Preferences'
@@ -116,7 +118,7 @@ export function DocumentPreview({ document, highlight = false, label = 'Source p
             <button ref={expandButton} type="button" className="icon-button" aria-expanded={expanded}
               title={expanded ? 'Exit expanded view' : 'Expand preview'} aria-label={expanded ? 'Exit expanded view' : 'Expand preview'}
               onClick={() => toggle(!expanded)}>
-              {expanded ? <Minimize2 className="icon-in" size={16} /> : <Maximize2 className="icon-in" size={16} />}
+              <StateIcon icon={expanded ? Minimize2 : Maximize2} size={16} />
             </button>
           </div>
         </div>

@@ -71,11 +71,14 @@ class Parser:
     async def extract(self, path: Path, mime: str, on_progress: Callable[[Event], None]) -> list[Page]:
         return await self.run('extract', path, mime, on_progress)
 
-    async def run(self, operation: str, path: Path, mime: str, on_progress: Callable[[Event], None]) -> list[Page]:
+    async def run(self, operation: str, path: Path, mime: str, on_progress: Callable[[Event], None],
+                  *, page_cap: int = 50, text_cap: int = 48000) -> list[Page]:
         config = self.settings
         options = json.dumps({
-            'max_pages': config.max_pages, 'max_image_pixels': config.max_image_pixels,
-            'max_text_chars': config.max_text_chars, 'tesseract': config.tesseract(),
+            'max_pages': page_cap if operation == 'study' else min(config.max_pages, page_cap),
+            'max_image_pixels': config.max_image_pixels,
+            'max_text_chars': text_cap if operation == 'study' else min(config.max_text_chars, text_cap),
+            'tesseract': config.tesseract(),
             'ocr_language': config.ocr_language, 'ocr_timeout': config.ocr_timeout,
         })
         async with self.slot:

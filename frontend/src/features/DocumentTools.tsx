@@ -3,8 +3,11 @@ import { FileDrop } from '../components/FileDrop'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Check, Copy, Download, FileText, Search, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, Check, FileText, Search, Trash2, Upload } from 'lucide-react'
 import { DocumentPreview } from './DocumentPreview'
+import { Check as DownloadCheck, Download } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
+import { useActionFeedback } from '../hooks/useActionFeedback'
 import { CopyIcon, HoldConfirm, Swap, notify } from '../components/Motion'
 import { Dialog } from '../components/Dialog'
 import { fieldLabels } from '../fixtures/samples'
@@ -113,6 +116,7 @@ export function DocumentSelect({ documents, selected, select, samplesOnly = fals
 export function Extraction({ document, edit, run, start }: { document: Document; edit: (fields: Fields) => void; run: PipelineRun; start: () => void }) {
   const [tab, setTab] = useState<'fields' | 'json'>('fields')
   const [message, setMessage] = useState('')
+  const action = useActionFeedback()
   const [highlight, setHighlight] = useState<FieldName>()
   const fields = document.fields
   const live = !demoMode && document.kind === 'local'
@@ -123,15 +127,19 @@ export function Extraction({ document, edit, run, start }: { document: Document;
   const fieldKeys = Object.keys(fieldLabels) as FieldName[]
 
   function exportJson() {
+    action.clear()
     try {
       downloadJson(document.name.replace(/\.[^.]+$/, '') + '.json', output)
+      action.complete('download')
       setMessage('Download started.')
     } catch { setMessage('Could not prepare the download. Please try again.') }
   }
 
   async function copy(label: string, value: string) {
+    action.clear()
     try {
       await navigator.clipboard.writeText(value)
+      action.complete('copy:' + label)
       setMessage(label + ' copied.'); notify('Value copied.')
     } catch { setMessage('Clipboard unavailable. Select the value to copy it manually.') }
   }
@@ -151,7 +159,7 @@ export function Extraction({ document, edit, run, start }: { document: Document;
               <input maxLength={240} value={fields[field]} onChange={event => edit({ ...fields, [field]: event.target.value })} />
             </label>
             <button className="icon-button" type="button" disabled={!fields[field]} aria-label={'Copy ' + fieldLabels[field]}
-              onClick={() => { void copy(fieldLabels[field], fields[field]) }}><CopyIcon copied={message === fieldLabels[field] + ' copied.'}/></button>
+              onClick={() => { void copy(fieldLabels[field], fields[field]) }}><CopyIcon copied={action.completed === 'copy:' + fieldLabels[field]}/></button>
           </div>)}</div> : <pre className="workspace-code">{json}</pre>}
         {report ? <>
           {highlight && report.evidence[highlight === 'invoiceId' ? 'number' : highlight === 'vendor' ? 'merchant' : highlight] && (() => {
@@ -163,8 +171,8 @@ export function Extraction({ document, edit, run, start }: { document: Document;
           <ReportActions document={document} report={report} />
         </> : <p className="muted small">Highlighted amounts show sample evidence from the original invoice.</p>}
         <div className="actions">
-          <button type="button" className="button" onClick={() => { void copy('JSON', json) }}><Copy size={15} /> Copy JSON</button>
-          <button type="button" className="button" onClick={exportJson}><Download size={15} /> Export JSON</button>
+          <button type="button" className="button" onClick={() => { void copy('JSON', json) }}><CopyIcon copied={action.completed === 'copy:JSON'} /> Copy JSON</button>
+          <button type="button" className="button" onClick={exportJson}><StateIcon icon={action.completed === 'download' ? DownloadCheck : Download} size={15} /> Export JSON</button>
           <Link className="text-link" to="/workspace/review">Review fields</Link>
         </div>
         <p className="small muted" role="status"><Swap text={message}/></p>

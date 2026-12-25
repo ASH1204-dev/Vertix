@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
+import { startInBauhaus } from './savedTheme'
+
+test.beforeEach(startInBauhaus)
 
 const screenshotDirectory = process.env.VERTIX_SCREENSHOT_DIR
 const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP9CD1nUQAAAABJRU5ErkJggg=='

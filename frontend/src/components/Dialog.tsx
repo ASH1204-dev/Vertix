@@ -8,10 +8,11 @@ type Props = {
   children:ReactNode
   onClose:()=>void
   busy?:boolean
+  closeIcon?: ReactNode
   trigger?:RefObject<HTMLElement | null>
 }
 
-export function Dialog({ title, children, onClose, busy = false, trigger }:Props) {
+export function Dialog({ title, children, onClose, busy = false, closeIcon, trigger }:Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const closing = useRef<Animation | null>(null)
   const { duration,subtle } = useTiming()
@@ -43,7 +44,7 @@ export function Dialog({ title, children, onClose, busy = false, trigger }:Props
 
   return <dialog className="dialog" ref={dialog} aria-label={title} aria-busy={busy} onClose={onClose}
     onCancel={event => { event.preventDefault(); dismiss() }} data-lenis-prevent>
-    <div className="panel-head"><h2>{title}</h2><button className="icon-button" type="button" disabled={busy} onClick={dismiss} aria-label="Close dialog"><X size={18} /></button></div>
+    <div className="panel-head"><h2>{title}</h2><button className="icon-button" type="button" disabled={busy} onClick={dismiss} aria-label="Close dialog">{closeIcon ?? <X size={18} />}</button></div>
     <div className="panel-body">{children}</div>
   </dialog>
 }

@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
 import { Brand } from '../components/Brand'
 import { ExperiencePicker } from '../components/ExperiencePicker'
 import { supabase, useAccount } from '../services/account'
@@ -12,6 +14,26 @@ const content = {
   login: { title: 'Sign in', action: 'Sign in', description: 'Access your document workspace.' },
   signup: { title: 'Create an account', action: 'Create account', description: 'Set up access to your Vertix workspace.' },
   reset: { title: 'Reset password', action: 'Request reset', description: 'Enter the email associated with your account.' },
+}
+
+function PasswordField({ name, label, autoComplete }: {
+  name: 'password' | 'confirm'
+  label: string
+  autoComplete: 'new-password' | 'current-password'
+}) {
+  const id = useId()
+  const [visible, setVisible] = useState(false)
+  return <div className="stack-field">
+    <label htmlFor={id}>{label}</label>
+    <div className="password-control">
+      <input id={id} name={name} type={visible ? 'text' : 'password'} autoComplete={autoComplete} minLength={8}
+        autoCapitalize="none" spellCheck={false} required />
+      <button className="icon-button" type="button" aria-controls={id}
+        aria-label={(visible ? 'Hide ' : 'Show ') + label.toLowerCase()} onClick={() => setVisible(value => !value)}>
+        <StateIcon icon={visible ? EyeOff : Eye} size={16} />
+      </button>
+    </div>
+  </div>
 }
 
 export default function Auth({ mode }: { mode: AuthMode }) {
@@ -73,8 +95,8 @@ export default function Auth({ mode }: { mode: AuthMode }) {
         {mode === 'login' && session && !recovery ? <div className="actions"><Link to="/workspace" className="text-link">Continue to workspace <ArrowRight size={15} /></Link></div> :
         <form key={changing ? 'update' : mode} onSubmit={(event) => { void submit(event) }}>
           {!changing && <label className="stack-field">Email<input name="email" type="email" autoComplete="email" required /></label>}
-          {(mode !== 'reset' || changing) && <label className="stack-field">Password<input name="password" type="password" autoComplete={mode === 'signup' || changing ? 'new-password' : 'current-password'} minLength={8} required /></label>}
-          {(mode === 'signup' || changing) && <label className="stack-field">Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={8} required /></label>}
+          {(mode !== 'reset' || changing) && <PasswordField name="password" label="Password" autoComplete={mode === 'signup' || changing ? 'new-password' : 'current-password'} />}
+          {(mode === 'signup' || changing) && <PasswordField name="confirm" label="Confirm password" autoComplete="new-password" />}
           <button className="button button-primary" type="submit" disabled={pending}>{action} <ArrowRight size={16} /></button>
         </form>}
         <p className="small muted" role="status">{message}</p>

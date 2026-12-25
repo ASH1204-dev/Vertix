@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { FileDrop } from '../components/FileDrop'
 import { Link } from 'react-router-dom'
 import { animate, stagger } from 'animejs'
-import { ArrowDownToLine, ArrowRight, Clipboard, FileText, Upload } from 'lucide-react'
+import { ArrowRight, FileText, Upload } from 'lucide-react'
+import { ArrowDownToLine, Check, Clipboard } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
+import { useActionFeedback } from '../hooks/useActionFeedback'
 import { useIntakeActions } from '../components/IntakeActions'
 import { DocumentPreview } from './DocumentPreview'
 import { usePreferences } from '../hooks/Preferences'
@@ -93,6 +96,7 @@ function FlowContent({ source, example, reset, useExample, review }: {
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState(0)
   const [feedback, setFeedback] = useState('')
+  const action = useActionFeedback()
   const { reduced } = usePreferences()
   const operation = useRef<AbortController>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -187,17 +191,20 @@ function FlowContent({ source, example, reset, useExample, review }: {
           </>}
           {result && <div className="actions">
             <button className="button" type="button" onClick={() => {
+              action.clear()
               if (!navigator.clipboard) { setFeedback('Clipboard unavailable. Download the results instead.'); return }
               void navigator.clipboard.writeText(JSON.stringify(output(), null, 2)).then(
-                () => setFeedback('Results copied.'), () => setFeedback('Clipboard unavailable. Download the results instead.'),
+                () => { action.complete('copy'); setFeedback('Results copied.') }, () => setFeedback('Clipboard unavailable. Download the results instead.'),
               )
-            }}><Clipboard size={16} /> Copy results</button>
+            }}><StateIcon icon={action.completed === 'copy' ? Check : Clipboard} size={16} /> Copy results</button>
             <button className="button button-primary" type="button" onClick={() => {
+              action.clear()
               try {
                 downloadJson(result.kind === 'example' ? 'vertix-example.json' : 'vertix-results.json', output())
+                action.complete('download')
                 setFeedback('Download started.')
               } catch { setFeedback('Could not prepare the download. Please try again.') }
-            }}><ArrowDownToLine size={16} /> Download JSON</button>
+            }}><StateIcon icon={action.completed === 'download' ? Check : ArrowDownToLine} size={16} /> Download JSON</button>
           </div>}
           {feedback && <p className="small" role="status">{feedback}</p>}
         </div>

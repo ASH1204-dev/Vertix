@@ -1,5 +1,8 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowRight, Pencil, Check, Upload, Layers } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, Upload, Layers } from 'lucide-react'
+import { ArrowDownToLine as DownloadIcon, Check, Pencil, Save } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
+import { useActionFeedback } from '../hooks/useActionFeedback'
 import { Link } from 'react-router-dom'
 import { demoMode } from '../services/workspace'
 import { categories } from '../components/ArchiveTabs'
@@ -49,6 +52,7 @@ function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploa
   const [focused,setFocused] = useState<string>()
   const highlight = hovered ?? focused
   const [feedback,setFeedback] = useState('')
+  const action = useActionFeedback()
   const desk = useRef<HTMLDivElement>(null)
   const [destination,setDestination] = useState<string>()
   const { reduced, preferences } = usePreferences()
@@ -70,6 +74,7 @@ function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploa
     setHovered(undefined)
     setFocused(undefined)
     setFeedback('')
+    action.clear()
     setStage(next)
   }
   useLayoutEffect(() => {
@@ -127,8 +132,10 @@ function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploa
     setFocused(id)
   }
   async function copy(label:string,value:string) {
+    action.clear()
     try {
       await navigator.clipboard.writeText(value)
+      action.complete('copy:' + label)
       setFeedback(label + ' copied.'); notify('Value copied.')
     } catch { setFeedback('Select the value and copy it manually.') }
   }
@@ -136,11 +143,14 @@ function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploa
     if (!draft || issues.length) return
     setFields(draft)
     setDraft(undefined)
+    action.complete('save')
     setFeedback('Sample changes saved for this visit.'); notify('Sample edits saved for this visit.')
   }
   function download() {
+    action.clear()
     try {
       downloadJson(filename,output)
+      action.complete('download')
       setFeedback('Download started.')
     } catch { setFeedback('Could not prepare the download. Please try again.') }
   }
@@ -165,9 +175,11 @@ function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploa
           {stage === 1 && <>
             <div className="information-head">
               <h3>Extracted information</h3>
-              {invoice && (draft
-                ? <button type="button" className="text-link" onClick={save} disabled={!!issues.length}><Check size={15} />Save</button>
-                : <button type="button" className="text-link" onClick={() => { setDraft(fields); setFeedback('') }}><Pencil size={15} />Edit</button>)}
+              {invoice && <button type="button" className="text-link" disabled={!!issues.length}
+                onClick={draft ? save : () => { action.clear(); setDraft(fields); setFeedback('') }}>
+                <StateIcon icon={draft ? Save : action.completed === 'save' ? Check : Pencil} size={15} />
+                {draft ? 'Save' : 'Edit'}
+              </button>}
             </div>
             <dl style={{gridTemplateRows:'repeat(' + rows.length + ', 1fr)'}}>
               {rows.map(({id,label,value,raw},i) => {
@@ -183,7 +195,7 @@ function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploa
                     aria-describedby={issue ? 'sample-' + id : undefined}
                     onChange={event => setDraft({ ...draft, [id]:event.target.value })} /> : value}</dd>
                   {draft ? issue && <dd className="field-error" id={'sample-' + id}>{issue.message}</dd>
-                    : <dd><button type="button" aria-label={'Copy ' + label} onClick={() => { void copy(label,raw) }}><CopyIcon copied={feedback === label + ' copied.'} /></button></dd>}
+                    : <dd><button type="button" aria-label={'Copy ' + label} onClick={() => { void copy(label,raw) }}><CopyIcon copied={action.completed === 'copy:' + label} /></button></dd>}
                 </div>
               })}
             </dl>
@@ -198,7 +210,7 @@ function Desk({ category,onExample,onUpload,uploadButton,busy,transferring,uploa
                 <button type="button" className="button" onClick={() => select(1)}>Return to edits</button></>
                 : <><strong>{filename}</strong>
                   <pre tabIndex={0} data-lenis-prevent aria-label="JSON preview">{JSON.stringify(output,null,2)}</pre>
-                  <button type="button" className="button button-primary" onClick={download}><ArrowDownToLine size={16} /> Download example</button></>}
+                  <button type="button" className="button button-primary" onClick={download}><StateIcon icon={action.completed === 'download' ? Check : DownloadIcon} size={16} /> Download example</button></>}
             </div>
           </>}
         </div>

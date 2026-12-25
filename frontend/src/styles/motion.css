@@ -29,7 +29,6 @@
 .dialog[open] { animation:dialog-in var(--beat) var(--settle); }
 @keyframes dialog-in { from { opacity:0; transform:scale(.94); } }
 .dialog:has(.command-results) .field-icon { animation:expand-search var(--beat) var(--settle); }
-.dialog:has(.command-results) .field-icon svg { animation:icon-in var(--beat) ease-out; }
 .dialog:has(.command-results) input::placeholder { animation:focus-in var(--beat) ease-out backwards; }
 @keyframes expand-search { from { clip-path:inset(0 0 0 86% round 6px); } to { clip-path:inset(-5px); } }
 .command-results li { animation:toast-in var(--beat) ease-out backwards; }
@@ -132,8 +131,6 @@ html .button.intake-upload:is([data-phase=upload],[data-phase=extract]) { border
 @keyframes draw-check { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes pop-in { from { scale:.78; opacity:.15; } 72% { scale:1.06; } }
 .count-pop { display:inline-block; animation:pop-in var(--beat) var(--settle); font-variant-numeric:tabular-nums; }
-@keyframes icon-in { from { scale:.8; opacity:.25; filter:blur(1px); } }
-.icon-in { animation:icon-in var(--beat) var(--settle); }
 @keyframes rejected { 20% { translate:-4px; } 40% { translate:3px; } 60% { translate:-2px; } 80% { translate:1px; } }
 :is(.intake-error, .issues[role=alert], .workspace p[role=alert], .field-error) { animation:rejected var(--beat) ease-out; }
 .checkbox input:checked { animation:pop-in var(--beat) var(--settle); }

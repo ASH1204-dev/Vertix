@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, FileText, Upload, X } from 'lucide-react'
+import { ArrowRight, FileText } from 'lucide-react'
+import { Check, Upload, X } from 'lucide'
+import { StateIcon } from './StateIcon'
 import { useNavigate } from 'react-router-dom'
-import { Swap, Tick, notify } from './Motion'
+import { Swap, notify } from './Motion'
 import { usePointerSurface } from '../hooks/motion'
 import type { Document, PipelineEvent, Target } from '../services/contracts'
 import type { InputSource } from '../hooks/Intake'
@@ -34,7 +36,7 @@ function UploadButton({ transfer, disabled, activate }: {
     title={running ? (phase === 'upload' ? 'Cancel upload' : 'Stop waiting for extraction') : undefined}
     aria-label={running ? (phase === 'upload' ? 'Cancel upload' : 'Stop waiting for extraction') : label}>
     <span className="magnet-content">
-      {success ? <Tick/> : running ? <X size={16} aria-hidden="true"/> : <Upload size={18} strokeWidth={1.65} aria-hidden="true"/>}
+      <StateIcon icon={success ? Check : running ? X : Upload} size={18} strokeWidth={1.65} />
       <span className="transfer-label"><Swap text={label}/></span>
       {running && progress !== undefined && <small>{progress}%</small>}
     </span>

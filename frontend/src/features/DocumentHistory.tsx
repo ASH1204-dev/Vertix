@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Download, FileText, Plus, Search } from 'lucide-react'
+import { ArrowRight, FileText, Plus, Search } from 'lucide-react'
+import { Check, Download } from 'lucide'
+import { StateIcon } from '../components/StateIcon'
+import { useActionFeedback } from '../hooks/useActionFeedback'
 import { HoldConfirm, Skeleton, Swap, notify } from '../components/Motion'
 import { Dialog } from '../components/Dialog'
 import { usePreferences } from '../hooks/Preferences'
@@ -32,6 +35,7 @@ export default function DocumentHistory() {
   const [working, setWorking] = useState(false)
   const [actionError, setActionError] = useState('')
   const [downloading, setDownloading] = useState<string>()
+  const exportFeedback = useActionFeedback()
   const exportTask = useRef<AbortController | null>(null)
   const grid = useRef<HTMLUListElement>(null)
   const pose = useRef<{ state: ReturnType<typeof Flip.getState>; width: number } | null>(null)
@@ -103,10 +107,12 @@ export default function DocumentHistory() {
     if (exportTask.current) return
     const controller = new AbortController()
     exportTask.current = controller
+    exportFeedback.clear()
     setDownloading(entry.id)
     setNotice('')
     try {
       await downloadSavedDraft(entry, 'pdf', 1, controller.signal)
+      exportFeedback.complete(entry.id)
       setNotice('PDF download started.')
       refresh(value => value + 1)
     } catch (error) {
@@ -157,7 +163,7 @@ export default function DocumentHistory() {
           <div className="actions">
             <Link className="button" to={'/workspace/transform?draft=' + entry.id} aria-label={'Open ' + entry.name}>Open document <ArrowRight size={14} /></Link>
             <button className="button" type="button" disabled={busy || !!downloading} onClick={() => { void download(entry) }}
-              aria-label={'Download PDF for ' + entry.name}><Download size={14} />{downloading === entry.id ? 'Preparing…' : 'PDF'}</button>
+              aria-label={'Download PDF for ' + entry.name}><StateIcon icon={exportFeedback.completed === entry.id ? Check : Download} size={14} />{downloading === entry.id ? 'Preparing…' : 'PDF'}</button>
           </div>
           <div className="actions">
             <button className="text-link" type="button" disabled={busy} onClick={() => choose('rename',entry)}>Rename</button>

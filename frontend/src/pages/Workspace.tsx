@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Activity, ArrowRight, Braces, ChevronDown, ChevronRight, CircleCheck, FileText, GitFork, LayoutGrid, Menu, PanelLeftClose, Search, Settings2, Sparkles, FileOutput, History } from 'lucide-react'
+import { Activity, ArrowRight, Braces, ChevronDown, ChevronRight, CircleCheck, FileText, GitFork, LayoutGrid, PanelLeftClose, Search, Settings2, Sparkles, FileOutput, History } from 'lucide-react'
+import { Menu, X } from 'lucide'
+import { SearchCloseIcon, StateIcon } from '../components/StateIcon'
 import { Brand } from '../components/Brand'
+import { Presentation } from 'lucide-react'
 import { ExperiencePicker } from '../components/ExperiencePicker'
 import { Documents, DocumentSelect, Extraction, Panel, ReviewEditor } from '../features/DocumentTools'
 import { Pipeline } from '../features/Pipeline'
@@ -89,6 +92,7 @@ function WorkspaceContents() {
   const [sidebar, setSidebar] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const searchTrigger = useRef<HTMLButtonElement>(null)
+  const pointerSearch = useRef(false)
   const [search, setSearch] = useState(false)
   const [query, setQuery] = useState('')
   const [run, setRun] = useState<PipelineRun>(idle)
@@ -107,6 +111,7 @@ function WorkspaceContents() {
         (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], dialog:modal'))) return
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        pointerSearch.current = false
         setSearch((open) => !open)
       }
     }
@@ -225,6 +230,7 @@ function WorkspaceContents() {
       </div>
       <nav aria-label="Workspace navigation">
         {screens.filter(({ path }) => primaryPaths.includes(path)).map(({ path, label, icon: Icon }) => <NavLink end={!path} key={path} to={route(path)} title={label} onClick={() => { setMobileNav(false); setQuery('') }}><Icon size={18} /><span>{label}</span></NavLink>)}
+        <NavLink to="/presentations" title="Create Presentation"><Presentation size={18}/><span>Create Presentation</span></NavLink>
         <button type="button" className="advanced-toggle" aria-expanded={advancedOpen} aria-label="Advanced tools" onClick={() => setAdvanced(!advancedOpen)}>
           <ChevronDown size={17} /><span>Advanced tools</span>
         </button>
@@ -234,10 +240,10 @@ function WorkspaceContents() {
     </aside>
     <div className="workspace-main">
       <header className="workspace-header">
-        <button type="button" className="icon-button workspace-menu" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><Menu size={19} /></button>
+        <button type="button" className="icon-button workspace-menu" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><StateIcon icon={mobileNav ? X : Menu} size={19} /></button>
         <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to={route('')}>Workspace</Link><ChevronRight size={13} /><span>{current?.label ?? 'Page unavailable'}</span></nav>
         <ExperiencePicker />
-        <button ref={searchTrigger} type="button" className="button command-button" aria-label="Search workspace" onClick={() => setSearch(true)}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
+        <button ref={searchTrigger} type="button" className="button command-button" aria-label="Search workspace" aria-haspopup="dialog" onClick={event => { pointerSearch.current = event.detail > 0; setSearch(true) }}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
       </header>
       <main className="workspace-content" id="workspace-content">
         <div className="workspace-title"><div><h1>{current?.label ?? 'Page unavailable'}</h1><p>{current?.description ?? 'Choose a workspace page from the navigation.'}</p></div></div>
@@ -263,7 +269,7 @@ function WorkspaceContents() {
         </div>
       </main>
     </div>
-    {search && <Dialog trigger={searchTrigger} title="Go to a workspace page" onClose={() => { setSearch(false); setQuery('') }}>
+    {search && <Dialog trigger={searchTrigger} title="Go to a workspace page" closeIcon={<SearchCloseIcon animate={pointerSearch.current} />} onClose={() => { setSearch(false); setQuery('') }}>
       <label className="field-icon"><Search size={16} /><input type="search" aria-label="Search workspace pages" placeholder="Type a page name" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <ul className="command-results">{searchResults.map(({ path, label, icon: Icon }) => <li key={path}><Link to={route(path)} onClick={() => { setSearch(false); setQuery('') }}><Icon size={17} /> {label}<ArrowRight size={14} /></Link></li>)}</ul>
       {!searchResults.length && <p className="empty-state">No matching workspace pages.</p>}

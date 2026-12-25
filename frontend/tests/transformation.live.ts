@@ -24,8 +24,8 @@ test('Phase 5 converts unstructured notes, edits live calculations and downloads
     await expect(page.getByRole('region', {name:'Document page'})).toContainText('Tape roll')
     await page.getByRole('button', {name:'Generate draft',exact:true}).click()
     await expect(page.getByRole('progressbar', {name:'Transformation progress'})).toBeVisible()
-    await page.getByRole('button',{name:'Switch to Sakura Horizon'}).click()
-    await expect(page.locator('html')).toHaveAttribute('data-experience','sakura')
+    await page.getByRole('button',{name:'Switch to Bauhaus Studio'}).click()
+    await expect(page.locator('html')).toHaveAttribute('data-experience','bauhaus')
     await expect(page.getByRole('region', {name:'Document page'})).toContainText('Tape roll')
     await expect(page.getByRole('textbox', {name:'Invoice number',exact:true})).toHaveValue('PHASE5-27', {timeout:120_000})
     await page.getByRole('textbox', {name:'Invoice number',exact:true}).fill('REVIEWED-27')
@@ -126,6 +126,7 @@ test('Phase 5 keeps an unrelated source grounded and exports an unsigned contrac
 
 test('Phase 5 opens the selected template from an archival tab', async ({ page }) => {
   await page.goto('/')
+  await page.getByRole('button',{name:/skip intro/i}).click()
   await page.getByRole('tab',{name:'Report'}).click()
   await page.getByRole('link',{name:'Open report builder'}).click()
   await expect(page.getByRole('combobox',{name:'Output type'})).toHaveValue('report')

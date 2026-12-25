@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     supabase_publishable_key: SecretStr | None = None
     mode: Literal['local', 'online'] = 'local'
     ai_provider: Literal['ollama', 'groq'] = Field('ollama', validation_alias=AliasChoices('AI_PROVIDER', 'ai_provider'))
+    youtube_api_key: SecretStr | None = Field(None, validation_alias='YOUTUBE_API_KEY')
     groq_api_key: SecretStr | None = Field(None, validation_alias=AliasChoices('GROQ_API_KEY', 'groq_api_key'))
     groq_model: str = Field('openai/gpt-oss-20b', validation_alias=AliasChoices('GROQ_MODEL', 'groq_model'),
                            pattern=r'^[a-zA-Z0-9._/-]{1,100}$')

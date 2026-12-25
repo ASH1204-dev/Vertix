@@ -1,7 +1,8 @@
 import { lazy, memo, Suspense, useRef, useState } from 'react'
+import { usePreferences } from '../hooks/Preferences'
 import { ExperiencePicker } from '../components/ExperiencePicker'
 import { loadLandscape, useExperience } from '../hooks/experience'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { demoMode } from '../services/workspace'
 import { transformationTargets } from '../services/contracts'
 import { Brand } from '../components/Brand'
@@ -14,15 +15,41 @@ import { useIntake } from '../hooks/Intake'
 import { useMedia } from '../hooks/useMedia'
 import { useStudioMotion } from '../hooks/useStudioMotion'
 import { FileDrop } from '../components/FileDrop'
+import { PresentationExample } from '../features/PresentationExample'
 
 const Landscape = memo(lazy(loadLandscape))
 const MarginBranch = memo(lazy(async () => ({ default:(await loadLandscape()).MarginBranch })))
+const Entrance = lazy(() => import('../features/sakura/Entrance').catch(() => ({
+  // An unavailable effect must never prevent access to the document tools.
+  default: () => null,
+})))
+
+function HomeEntrance({ active }: { active: boolean }) {
+  // Changing the theme in place should never interrupt a visitor's work.
+  const [activeOnArrival] = useState(active)
+  return activeOnArrival ? <Entrance active={active} /> : null
+}
 
 export default function Landing() {
+  const { hash, key } = useLocation()
+  const sakura = useExperience() === 'sakura'
+  const { preferences, reduced } = usePreferences()
+  const active = sakura && !reduced && preferences.motion === 'system'
+  return <Suspense fallback={<div aria-hidden="true" style={{
+    height:'100svh', background:'var(--twilight) url(/art/sakura/fuji.webp) 83.5% center / cover',
+  }} />}>
+    <div>
+      <Studio sakura={sakura} />
+      {/* Replay on Home navigation without remounting the document or landscape. */}
+      {window.location.pathname === '/' && !hash && <HomeEntrance key={key} active={active} />}
+    </div>
+  </Suspense>
+}
+
+function Studio({ sakura }: { sakura:boolean }) {
   const { setSource } = useIntake()
   const navigate = useNavigate()
   const compact = useMedia('(max-width: 767px)')
-  const sakura = useExperience() === 'sakura'
   const root = useRef<HTMLDivElement>(null)
   const [category, setCategory] = useState(0)
   const intake = useIntakeActions((source, target, draft) => {
@@ -39,6 +66,7 @@ export default function Landing() {
       <Link to="/" aria-label="Vertix home" className="brand-link"><Brand /></Link>
       <nav aria-label="Main">
         <a href="#example" onClick={jump}>How it works</a>
+        {!compact&&<Link to="/presentations">Create Presentation</Link>}
         <Link to="/workspace">Workspace</Link>
         <ExperiencePicker />
       </nav>
@@ -79,6 +107,7 @@ export default function Landing() {
           </div>
           {categories.map((item,i) => i !== category &&
             <div key={item.label} hidden role="tabpanel" id={'archive-' + i} aria-labelledby={'index-' + i} />)}
+          <PresentationExample/>
         </div>
       </section>
     </main>
