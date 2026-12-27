@@ -1,8 +1,7 @@
 import { lazy, memo, Suspense, useRef, useState } from 'react'
-import { usePreferences } from '../hooks/Preferences'
 import { ExperiencePicker } from '../components/ExperiencePicker'
 import { loadLandscape, useExperience } from '../hooks/experience'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { demoMode } from '../services/workspace'
 import { transformationTargets } from '../services/contracts'
 import { Brand } from '../components/Brand'
@@ -19,31 +18,8 @@ import { PresentationExample } from '../features/PresentationExample'
 
 const Landscape = memo(lazy(loadLandscape))
 const MarginBranch = memo(lazy(async () => ({ default:(await loadLandscape()).MarginBranch })))
-const Entrance = lazy(() => import('../features/sakura/Entrance').catch(() => ({
-  // An unavailable effect must never prevent access to the document tools.
-  default: () => null,
-})))
-
-function HomeEntrance({ active }: { active: boolean }) {
-  // Changing the theme in place should never interrupt a visitor's work.
-  const [activeOnArrival] = useState(active)
-  return activeOnArrival ? <Entrance active={active} /> : null
-}
-
 export default function Landing() {
-  const { hash, key } = useLocation()
-  const sakura = useExperience() === 'sakura'
-  const { preferences, reduced } = usePreferences()
-  const active = sakura && !reduced && preferences.motion === 'system'
-  return <Suspense fallback={<div aria-hidden="true" style={{
-    height:'100svh', background:'var(--twilight) url(/art/sakura/fuji.webp) 83.5% center / cover',
-  }} />}>
-    <div>
-      <Studio sakura={sakura} />
-      {/* Replay on Home navigation without remounting the document or landscape. */}
-      {window.location.pathname === '/' && !hash && <HomeEntrance key={key} active={active} />}
-    </div>
-  </Suspense>
+  return <Studio sakura={useExperience() === 'sakura'} />
 }
 
 function Studio({ sakura }: { sakura:boolean }) {
@@ -51,11 +27,12 @@ function Studio({ sakura }: { sakura:boolean }) {
   const navigate = useNavigate()
   const compact = useMedia('(max-width: 767px)')
   const root = useRef<HTMLDivElement>(null)
-  const [category, setCategory] = useState(0)
+  const [params] = useSearchParams()
+  const [category, setCategory] = useState(() => Math.max(0,transformationTargets.findIndex(t=>t===params.get('sample'))))
   const intake = useIntakeActions((source, target, draft) => {
     setSource(source)
     void navigate(draft ? '/workspace/transform?draft=' + encodeURIComponent(draft) :
-      target && !demoMode ? '/workspace/transform?type=' + target : '/workspace')
+      target && !demoMode ? '/workspace/transform?type=' + target : '/workspace/new')
   }, true)
   const jump = useStudioMotion(root, compact)
   const choose = useRegistration(root, category, setCategory)
@@ -102,7 +79,7 @@ function Studio({ sakura }: { sakura:boolean }) {
               uploadButton={intake.button(transformationTargets[category])} busy={intake.busy} transferring={!!intake.transfer && intake.uploadTarget === transformationTargets[category]}
               uploadError={intake.uploadTarget === transformationTargets[category] && intake.message} onExample={() => {
                 setSource({ kind:'example' })
-                void navigate('/workspace')
+                void navigate('/workspace/new')
               }} />
           </div>
           {categories.map((item,i) => i !== category &&

@@ -14,9 +14,10 @@ const PdfPreview = lazy(() => import('./PdfPreview'))
 
 const currency = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' })
 
-export function DocumentPreview({ document, highlight = false, label = 'Source preview', onPageCount, samplePage }: {
+export function DocumentPreview({ document, highlight = false, quote, label = 'Source preview', onPageCount, samplePage }: {
   document: Document
   samplePage?: (close: () => void) => ReactNode
+  quote?: string
   highlight?: boolean | FieldName
   label?: string
   onPageCount?: (count: number) => void
@@ -59,6 +60,7 @@ export function DocumentPreview({ document, highlight = false, label = 'Source p
 
   const file = document.file ?? savedSource?.file
   const sourceText = document.text ?? savedSource?.text
+  const match = quote && sourceText ? sourceText.indexOf(quote) : -1
   const original = kind === 'sample' ? document.original : undefined
   const pdf = file?.type === 'application/pdf' || (file?.name.toLowerCase().endsWith('.pdf') ?? false)
   useEffect(() => {
@@ -126,7 +128,9 @@ export function DocumentPreview({ document, highlight = false, label = 'Source p
           <>
             {sourceError ? <div className="viewer-stage"><div><p role="alert">{sourceError}</p>
             <button type="button" className="text-link" onClick={() => { setSourceError(''); setRetry(value => value + 1) }}>Retry preview</button></div></div> :
-            sourceText !== undefined ? <div className="viewer-stage" data-lenis-prevent tabIndex={0} role="region" aria-label="Document page"><pre className="input-preview saved-source-text">{sourceText}</pre></div> :
+            sourceText !== undefined ? <div className="viewer-stage" data-lenis-prevent tabIndex={0} role="region" aria-label="Document page"><pre className="input-preview saved-source-text">{match >= 0 && quote
+              ? <>{sourceText.slice(0,match)}<mark>{quote}</mark>{sourceText.slice(match + quote.length)}</>
+              : sourceText}</pre></div> :
             !file && kind === 'local' ? <PageLoader/> : <PreviewStage {...preview} tilt={!!samplePage && !expanded} aspect={original || samplePage ? .88 : aspect}>
               {samplePage ? samplePage(() => { if (expanded) toggle(false) }) : original && <div className="sample-sheet">
                 <div><strong>INVOICE</strong><span className={highlight === 'invoiceId' ? 'marked' : undefined}>{original.invoiceId}</span></div>

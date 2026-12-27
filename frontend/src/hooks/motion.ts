@@ -32,7 +32,7 @@ export function useGlide(index:number, tabs = false) {
       const x = box.left - bounds.left + (tabs ? box.width * (sakura ? .18 : .14) : -2)
       const width = tabs ? box.width * (sakura ? .64 : .7) : box.width + 4
       const end = x + width
-      const y = tabs ? box.bottom - bounds.top - (sakura ? 11 : 10) - line.offsetHeight : 0
+      const y = tabs ? box.bottom - bounds.top - 1 - line.offsetHeight : 0
       if (tabs) line.style.background = getComputedStyle(button).getPropertyValue('--category')
       const max = Math.max(width, current.end - current.x) + Math.min(36, Math.abs(x-current.x) * .27)
       const draw = () => {

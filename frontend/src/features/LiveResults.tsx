@@ -71,6 +71,10 @@ export function ReportDetails({ report, includeFields = true }: { report: Extrac
     {includeFields && (fields.length ? <dl className="detail-list report-fields">{fields.map(([key,value]) =>
       <div key={key} data-result-row><dt>{label(key)}</dt><dd><Value value={value} /></dd></div>)}</dl> :
       <p className="muted small">The model returned no usable fields. Check the source or retry.</p>)}
+    {Object.keys(report.evidence).length > 0 && <details><summary>Source evidence</summary>
+      <dl className="detail-list report-fields">{Object.entries(report.evidence).map(([key,ref]) => ref &&
+        <div key={key}><dt>{label(key)}</dt><dd>Page {ref.page} · {ref.quote}</dd></div>)}</dl>
+    </details>}
     {report.issues.length > 0 && <details><summary>Extraction checks ({report.issues.length})</summary>
       <ul className="issues">{report.issues.map((issue, index) => <li key={index}>{label(issue.field)} · {issue.message}</li>)}</ul>
     </details>}

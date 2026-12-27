@@ -25,7 +25,7 @@ test.afterEach(({page}) => { expect(errors.get(page)).toEqual([]) })
 
 test('assembly completes, counterweights respond together and return to a stable rest', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'no-preference' })
-  await page.goto('/')
+  await page.goto('/archive')
   const hero = page.getByRole('heading', { name:'Make sense of any document.' })
   await expect(hero).toBeVisible()
   await expect(page.locator('.tab-entry').last()).toHaveCSS('opacity', '1')
@@ -48,7 +48,7 @@ test('assembly completes, counterweights respond together and return to a stable
 
 test('scroll bends the divider both ways, returns to rest and reverses the geometry', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'no-preference' })
-  await page.goto('/')
+  await page.goto('/archive')
   const d = page.locator('.paper-edge path')
   const disc = page.locator('.counterweight')
   await expect(page.locator('.tab-entry').last()).toHaveCSS('opacity','1')
@@ -73,7 +73,7 @@ test('scroll bends the divider both ways, returns to rest and reverses the geome
 
 test('archive hover, shared mark, rapid selection and keyboard navigation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'no-preference' })
-  await page.goto('/')
+  await page.goto('/archive')
   const tabs = page.getByRole('tab')
   await expect(tabs).toHaveCount(5)
   const receipt = tabs.nth(1)
@@ -118,7 +118,7 @@ test('one underline retargets and fits the active label after resizing', async (
 
 test('responsive typography, controls and reader avoid horizontal overflow', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'reduce' })
-  await page.goto('/')
+  await page.goto('/archive')
   await page.evaluate(() => document.fonts.ready)
   for (const [width,height] of [[1920,1080],[1536,864],[1440,900],[1366,768],[1280,720],[1100,800],[1061,850],[1060,850],
     [1024,768],[768,1024],[600,900],[390,844],[375,667],[320,568],[667,375]]) {
@@ -149,6 +149,10 @@ test('settings change the live motion policy without an artwork button', async (
     await page.getByLabel('Motion intensity').selectOption(option)
     await page.getByRole('link', { name: 'Vertix home' }).click()
     await expect(page.locator('html')).toHaveAttribute('data-motion',option)
+    await expect(page.locator('.vx-stage')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveClass(/lenis/)
+    await page.goto('/archive')
+    await expect(page.locator('.framework')).toBeVisible()
     if (option !== 'system') await expect(page.locator('html')).not.toHaveClass(/lenis/)
     else await expect(page.locator('html')).toHaveClass(/lenis/)
     await expect(page.locator('.framework button')).toHaveCount(0)
@@ -156,7 +160,7 @@ test('settings change the live motion policy without an artwork button', async (
 })
 
 test('global drops prevent accidental navigation and accept only valid local files', async ({page}) => {
-  await page.goto('/')
+  await page.goto('/archive')
   const drop = async (name:string) => {
     const dataTransfer = await page.evaluateHandle(({name,pixel}) => {
       const transfer = new DataTransfer()
@@ -176,7 +180,7 @@ test('global drops prevent accidental navigation and accept only valid local fil
 
 test('homepage example switches between upload, extraction and a real download', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto('/archive')
   await page.getByRole('link', { name: 'How it works' }).click()
   await page.getByRole('button', { name: 'Upload', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Document added' })).toBeVisible()
@@ -196,11 +200,11 @@ test('homepage example switches between upload, extraction and a real download',
 })
 
 test('upload opens the selected source in the workspace and shows the example option', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/archive')
   const chooser = page.waitForEvent('filechooser')
   await page.locator('.site-hero').getByRole('button', { name: 'Upload document' }).click()
   await (await chooser).setFiles({ name: 'example-image.png', mimeType: 'image/png', buffer: Buffer.from(pixel, 'base64') })
-  await expect(page).toHaveURL(/\/workspace$/)
+  await expect(page).toHaveURL(/\/workspace\/new$/)
   await expect(page.getByRole('img', { name: 'example-image.png' })).toBeVisible()
   await expect(page.getByText(/Automatic extraction for personal files is still in development/)).toBeVisible()
   await page.getByRole('button', { name: 'Try an example' }).click()
@@ -213,13 +217,13 @@ test('upload opens the selected source in the workspace and shows the example op
 
 test('paste organizes explicitly labeled lines, keeps notes, and supports edits and copy', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/')
+  await page.goto('/archive')
   await page.getByRole('button', { name: 'Paste text' }).click()
   const dialog = page.getByRole('dialog', { name: 'Paste your text' })
   await expect(dialog.getByRole('button', { name: 'Continue' })).toBeDisabled()
   await dialog.getByLabel('Text to organize').fill('Total: $25\nVendor: Stationery Club\nPaid this morning.')
   await dialog.getByRole('button', { name: 'Continue' }).click()
-  await expect(page).toHaveURL(/\/workspace$/)
+  await expect(page).toHaveURL(/\/workspace\/new$/)
   await page.getByRole('button', { name: 'Organize text' }).click()
   await expect(page.getByLabel('Total', { exact: true })).toHaveValue('$25')
   await expect(page.getByLabel('Notes')).toHaveValue('Paid this morning.')
@@ -231,15 +235,15 @@ test('paste organizes explicitly labeled lines, keeps notes, and supports edits 
 })
 
 test('try an example lands directly in the sample workflow', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/archive')
   await page.getByRole('button', { name: 'Try an example' }).click()
-  await expect(page).toHaveURL(/\/workspace$/)
+  await expect(page).toHaveURL(/\/workspace\/new$/)
   await expect(page.getByRole('button', { name: 'Extract information' })).toBeVisible()
 })
 
 test('early interaction finishes assembly and modal focus returns to paste', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'no-preference' })
-  await page.goto('/')
+  await page.goto('/archive')
   const paste = page.getByRole('button', { name:'Paste text' })
   await paste.click()
   await expect(page.getByRole('dialog', {name:'Paste your text'})).toBeVisible()
@@ -269,7 +273,7 @@ test('sample deep link and native viewer scrolling stay independent of the landi
 
 test('hover, keyboard focus and selection leave every other tab untouched', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'no-preference' })
-  await page.goto('/')
+  await page.goto('/archive')
   const tabs = page.getByRole('tab')
   await expect(page.locator('.studio')).not.toHaveClass(/assembling/)
   await page.evaluate(() => document.fonts.ready)
@@ -345,7 +349,7 @@ for (const theme of ['bauhaus','sakura']) {
       if (/supabase\.co|api\.groq\.com|\/api\/v1\//.test(req.url())) requests.push(req.url())
     })
     await page.emulateMedia({ reducedMotion:'reduce' })
-    await page.goto('/')
+    await page.goto('/archive')
     if (theme === 'sakura') await page.locator('.swatch').click()
     await page.evaluate(() => document.fonts.ready)
     const height = async () => (await page.locator('.sample-desk').boundingBox())!.height
@@ -395,7 +399,7 @@ for (const theme of ['bauhaus','sakura']) {
 
 test('the sample reader fits every page and keeps its height on phones and tablets', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.goto('/')
+  await page.goto('/archive')
   await page.getByRole('button',{name:'Switch to Sakura Horizon'}).click()
   await page.evaluate(() => document.fonts.ready)
   for (const width of [320,390,768]) {
@@ -429,6 +433,6 @@ test('playground upload handles invalid files inline and opens a valid file in t
   await upload(Buffer.alloc(0))
   await expect(panel.getByRole('alert')).toHaveText('This file is empty.')
   await upload(Buffer.from(pixel,'base64'))
-  await expect(page).toHaveURL(/\/workspace$/)
+  await expect(page).toHaveURL(/\/workspace\/new$/)
   await expect(page.getByRole('img',{name:'agreement.png'})).toBeVisible()
 })

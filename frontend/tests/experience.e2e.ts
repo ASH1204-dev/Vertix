@@ -10,7 +10,7 @@ async function choose(page:Page, name:'Bauhaus Studio'|'Sakura Horizon') {
 
 test('saved Bauhaus stays lightweight, keyboard choice persists, reduced motion stays still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'reduce' })
-  await page.goto('/')
+  await page.goto('/archive')
   await expect(page.locator('.framework')).toBeVisible()
   expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('/sakura/')))).toEqual([])
   const swatch = page.getByRole('button', { name:/^Switch to / })
@@ -42,7 +42,7 @@ test('saved Bauhaus stays lightweight, keyboard choice persists, reduced motion 
 })
 
 test('emblem previews both destinations and reverses without applying them', async ({page}) => {
-  await page.goto('/')
+  await page.goto('/archive')
   const button = page.locator('.swatch')
   const paths = () => button.locator('.emblem-cut').evaluateAll(nodes => nodes.map(node => node.getAttribute('d')))
   const tooltip = page.getByRole('tooltip')
@@ -77,7 +77,7 @@ test('emblem previews both destinations and reverses without applying them', asy
 test.describe('touch emblem', () => {
   test.use({ hasTouch:true, viewport:{width:375,height:812} })
   test('one tap switches each way without a sticky preview', async ({page}) => {
-    await page.goto('/')
+    await page.goto('/archive')
     const button = page.locator('.swatch')
     await expect(button).toHaveCSS('width','44px')
     await expect(button).toHaveCSS('height','44px')
@@ -93,7 +93,7 @@ test.describe('touch emblem', () => {
 
 test('Sakura foliage and mist move independently, then freeze on a live motion preference change', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'no-preference' })
-  await page.goto('/')
+  await page.goto('/archive')
   await choose(page,'Sakura Horizon')
   await expect(page.locator('html')).not.toHaveClass(/washing/)
   const scene = page.locator('.living-print')
@@ -134,6 +134,13 @@ test('Sakura foliage and mist move independently, then freeze on a live motion p
   await expect(page.locator('[data-joint][transform], .summit, [data-playing=true]')).toHaveCount(0)
   // Move off the theme control before comparing the landscape pixels.
   await page.mouse.move(75,160)
+  // The desktop resize and the preference change can land in the same frame.
+  // Wait for the static canvas and the new font metrics before the pixel check.
+  await expect.poll(()=>scene.locator('canvas').evaluate(c=>c instanceof HTMLCanvasElement && c.width===c.clientWidth)).toBe(true)
+  await page.evaluate(async()=>{
+    await document.fonts.ready
+    await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
+  })
   const still = await scene.screenshot()
   await page.mouse.move(200,150)
   await page.mouse.move(420,190,{steps:8})
@@ -146,7 +153,7 @@ test('Sakura foliage and mist move independently, then freeze on a live motion p
 
 test('horizon moves in both directions, pauses out of view and cleans up on interruption', async ({page}) => {
   await page.setViewportSize({width:1440,height:720})
-  await page.goto('/')
+  await page.goto('/archive')
   await choose(page,'Sakura Horizon')
   const scene = page.locator('.living-print')
   const path = page.locator('.paper-edge path')
@@ -189,7 +196,7 @@ test('horizon moves in both directions, pauses out of view and cleans up on inte
 })
 
 test('switching preserves category, edits, zoom and route state', async ({page}) => {
-  await page.goto('/')
+  await page.goto('/archive')
   const tab = page.getByRole('tab',{ name:'Receipt' })
   await tab.click()
   await choose(page,'Sakura Horizon')
@@ -204,7 +211,7 @@ test('switching preserves category, edits, zoom and route state', async ({page})
   await expect(input).toHaveValue('Unsaved draft')
   expect(await original!.evaluate(el => el.isConnected)).toBe(true)
   await expect(page.getByText('125%',{exact:true})).toBeVisible()
-  await page.goto('/workspace')
+  await page.goto('/workspace/new')
   await page.getByRole('button',{name:'Paste text'}).click()
   await page.getByLabel('Text to organize').fill('Vendor: First entry')
   await page.getByRole('button',{name:'Continue'}).click()

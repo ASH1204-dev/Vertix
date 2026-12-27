@@ -12,6 +12,7 @@ import type { PipelineRun } from '../features/Pipeline'
 import { Playground, Settings } from '../features/Configuration'
 import { sampleDocuments } from '../fixtures/samples'
 import { Dialog } from '../components/Dialog'
+import { Library } from '../features/Library'
 import { DocumentFlow } from '../features/DocumentFlow'
 import { useWorkspaceDepth } from '../hooks/useWorkspaceDepth'
 import { useIntake } from '../hooks/Intake'
@@ -26,7 +27,8 @@ const Transformation = lazy(() => import('../features/Transformation'))
 const Evaluation = lazy(() => import('../features/Evaluation'))
 
 const screens = [
-  { path: '', label: 'Overview', icon: LayoutGrid, description: 'Upload a file or paste text to get started.' },
+  { path: '', label: 'Workspace', icon: LayoutGrid, description: 'Your files, saved documents and recent activity.' },
+  { path: 'new', label: 'Document Extraction', icon: FileText, description: 'Check details against your original source.' },
   { path: 'documents', label: 'Documents', icon: FileText, description: 'Open your files and browse the example documents.' },
   { path: 'pipeline', label: 'Processing logs', icon: GitFork, description: 'Inspect processing progress and stage messages.' },
   { path: 'extraction', label: 'Extracted details', icon: Braces, description: 'Check the details against the original document.' },
@@ -38,25 +40,10 @@ const screens = [
   { path: 'settings', label: 'Settings', icon: Settings2, description: 'Manage interface preferences and view integration status.' },
 ]
 
-const primaryPaths = ['', 'documents', 'extraction', 'transform', 'history', 'review']
+const primaryPaths = ['', 'new', 'documents', 'extraction', 'transform', 'history', 'review']
 
 const route = (path: string) => '/workspace' + (path ? '/' + path : '')
 const idle: PipelineRun = { status: 'idle', events: [] }
-
-function Overview({ documents, pick, activity, source, update, run, start }: { documents: Document[]; pick: (id: string) => void; activity: string[]; source: InputSource | null; update: (source: InputSource | null) => void; run: PipelineRun; start: (document: Document, fail: boolean) => void }) {
-  return <>
-    <DocumentFlow source={source} update={update} review={pick} run={run} start={start} example={documents.find((document) => document.kind === 'sample')} />
-    <div className="overview-library">
-      <Panel title="Recent documents" actions={<Link className="text-link" to={route('documents')}>Library <ArrowRight size={14} /></Link>}>
-        {documents.length ? <ul className="document-list">{documents.slice(0, 5).map((doc) => <li key={doc.id}><Link className="document-row" onClick={() => pick(doc.id)} to={route('documents')}><FileText size={17} /><span><strong>{doc.name}</strong><small>{doc.kind === 'sample' ? 'Synthetic sample · ' : ''}{doc.status}</small></span><ChevronRight size={16} /></Link></li>)}</ul> : <p className="empty-state">Add a document to start your library.</p>}
-      </Panel>
-      <details className="overview-activity">
-        <summary>Session activity</summary>
-        <ul className="timeline-list">{activity.map((item, i) => <li key={i}>{item}</li>)}</ul>
-      </details>
-    </div>
-  </>
-}
 
 export default function Workspace() {
   const { session, recovery } = useAccount()
@@ -97,7 +84,7 @@ function WorkspaceContents() {
   const [query, setQuery] = useState('')
   const [run, setRun] = useState<PipelineRun>(idle)
   const [libraryError, setLibraryError] = useState('')
-  const [activity, setActivity] = useState(['Workspace opened with three example invoices.'])
+  const [activity, setActivity] = useState(['Workspace opened.'])
   const controller = useRef<AbortController>(null)
   const location = useLocation()
   const current = screens.find((screen) => route(screen.path) === location.pathname.replace(/\/$/, ''))
@@ -127,6 +114,12 @@ function WorkspaceContents() {
     }, error => { if (!request.signal.aborted) setLibraryError(errorMessage(error, 'Could not load documents.')) })
     return () => request.abort()
   }, [])
+
+  const focused = current?.path === 'new'
+  const currentFile = source?.kind === 'file' ? documents.find(item => item.id === source.document.id) : undefined
+  useEffect(() => {
+    if (source?.kind === 'file' && currentFile && currentFile !== source.document) setSource({kind:'file',document:currentFile})
+  }, [currentFile,source,setSource])
 
   const reviewId = current?.path === 'review' && document?.kind === 'local' && !demoMode ? document.id : undefined
   useEffect(() => {
@@ -221,36 +214,45 @@ function WorkspaceContents() {
     }
   }
 
-  return <div ref={workspace} onPointerDownCapture={orientPicker} onKeyDownCapture={orientPicker} className={'workspace' + (sidebar ? ' workspace-collapsed' : '')}>
+  return <div ref={workspace} data-focus={focused} onPointerDownCapture={orientPicker} onKeyDownCapture={orientPicker} data-section={['new','extraction','transform','review'].includes(current?.path ?? '') ? 'extraction' : 'library'} className={'workspace' + (sidebar ? ' workspace-collapsed' : '')}>
     <a href="#workspace-content" className="skip-link">Skip to workspace content</a>
-    <aside className={'workspace-sidebar' + (mobileNav ? ' sidebar-open' : '')}>
+    {!focused && <aside id="workspace-navigation" className={'workspace-sidebar' + (mobileNav ? ' sidebar-open' : '')}>
       <div className="workspace-brand">
         <Link to="/" aria-label="Vertix home"><Brand variant={sidebar ? 'icon' : 'nav'} /></Link>
         <button type="button" className="icon-button sidebar-toggle" aria-expanded={!sidebar} aria-label={sidebar ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setSidebar(!sidebar)}><PanelLeftClose size={17} /></button>
       </div>
       <nav aria-label="Workspace navigation">
         {screens.filter(({ path }) => primaryPaths.includes(path)).map(({ path, label, icon: Icon }) => <NavLink end={!path} key={path} to={route(path)} title={label} onClick={() => { setMobileNav(false); setQuery('') }}><Icon size={18} /><span>{label}</span></NavLink>)}
-        <NavLink to="/presentations" title="Create Presentation"><Presentation size={18}/><span>Create Presentation</span></NavLink>
+        <NavLink to="/presentations" title="Create Presentation"><Presentation size={18}/><span>Presentation Studio</span></NavLink>
         <button type="button" className="advanced-toggle" aria-expanded={advancedOpen} aria-label="Advanced tools" onClick={() => setAdvanced(!advancedOpen)}>
           <ChevronDown size={17} /><span>Advanced tools</span>
         </button>
         {advancedOpen && screens.filter(({ path }) => !primaryPaths.includes(path)).map(({ path, label, icon: Icon }) => <NavLink key={path} to={route(path)} title={label} onClick={() => { setMobileNav(false); setQuery('') }}><Icon size={18} /><span>{label}</span></NavLink>)}
       </nav>
       <WorkspaceAccount />
-    </aside>
+    </aside>}
     <div className="workspace-main">
       <header className="workspace-header">
-        <button type="button" className="icon-button workspace-menu" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><StateIcon icon={mobileNav ? X : Menu} size={19} /></button>
-        <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to={route('')}>Workspace</Link><ChevronRight size={13} /><span>{current?.label ?? 'Page unavailable'}</span></nav>
+        {focused ? <nav className="desk-nav" aria-label="Document navigation">
+          <Link to="/" aria-label="Vertix home"><Brand variant="nav"/></Link>
+          <strong>Document Extraction</strong>
+          <Link to="/workspace">Workspace</Link>
+          <Link to="/workspace/documents">Files</Link>
+          {!demoMode && <Link to="/workspace/history">History</Link>}
+        </nav> : <>
+        <button type="button" className="icon-button workspace-menu" aria-controls="workspace-navigation" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><StateIcon icon={mobileNav ? X : Menu} size={19} /></button>
+        <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to={route('')}>Workspace</Link><ChevronRight size={13} /><span>{current?.path === '' ? 'Library' : current?.label ?? 'Page unavailable'}</span></nav></>}
         <ExperiencePicker />
         <button ref={searchTrigger} type="button" className="button command-button" aria-label="Search workspace" aria-haspopup="dialog" onClick={event => { pointerSearch.current = event.detail > 0; setSearch(true) }}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
       </header>
-      <main className="workspace-content" id="workspace-content">
-        <div className="workspace-title"><div><h1>{current?.label ?? 'Page unavailable'}</h1><p>{current?.description ?? 'Choose a workspace page from the navigation.'}</p></div></div>
+      <main data-page={current?.path} className="workspace-content" id="workspace-content">
+        {!focused && <div className="workspace-title"><div><h1>{current?.label ?? 'Page unavailable'}</h1><p>{current?.description ?? 'Choose a workspace page from the navigation.'}</p></div></div>}
         <div className="workspace-stack" key={location.pathname}>
           {libraryError && <p className="small" role="status">{libraryError}</p>}
           <Routes>
-            <Route index element={<Overview documents={documents} pick={select} activity={activity} source={source?.kind === 'file' ? { ...source, document:documents.find(doc => doc.id === source.document.id) ?? source.document } : source} update={updateIntake} run={run} start={(doc, fail) => { void start(doc, fail) }} />} />
+            <Route index element={<Library documents={documents} pick={select} activity={activity} />} />
+            <Route path="new" element={<DocumentFlow documents={documents} edit={edit} save={saveReview} source={source?.kind === 'file' ? { ...source, document:currentFile ?? source.document } : source}
+              update={updateIntake} review={select} run={run} start={(doc,fail) => { void start(doc,fail) }} example={documents.find(doc=>doc.kind==='sample')}/>}/>
             <Route path="documents" element={<><Documents documents={documents} selected={document} select={select} upload={upload} remove={remove} />{!demoMode && !onlineMode && <CloudLibrary selected={document} />}</>} />
             <Route path="pipeline" element={<Pipeline documents={documents} selected={demoMode ? sampleDocument : documents.find(doc => doc.id === (pipelineChoice || run.documentId)) ?? document} select={demoMode ? setSample : setPipelineChoice} run={run} start={(doc, fail) => { void start(doc, fail) }} />} />
             {!demoMode && <Route path="transform" element={<Suspense fallback={<p role="status">Opening transformation tools…</p>}>

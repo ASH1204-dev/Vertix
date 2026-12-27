@@ -5,7 +5,7 @@ test.beforeEach(startInBauhaus)
 
 for (const experience of ['bauhaus','sakura']) {
   test(experience+' interrupted underlines settle on the selected tab and respect reduced motion', async ({page}) => {
-    await page.goto('/')
+    await page.goto('/archive')
     if (experience === 'sakura') {
       await page.locator('.swatch').click()
       await expect(page.locator('html')).toHaveAttribute('data-experience','sakura')

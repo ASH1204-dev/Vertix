@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileDrop } from '../components/FileDrop'
 import { Link } from 'react-router-dom'
+import { SourceDesk } from './SourceDesk'
 import { animate, stagger } from 'animejs'
-import { ArrowRight, FileText, Upload } from 'lucide-react'
+import { ArrowRight, FileText } from 'lucide-react'
 import { ArrowDownToLine, Check, Clipboard } from 'lucide'
 import { StateIcon } from '../components/StateIcon'
 import { useActionFeedback } from '../hooks/useActionFeedback'
@@ -11,18 +12,20 @@ import { DocumentPreview } from './DocumentPreview'
 import { usePreferences } from '../hooks/Preferences'
 import { sampleDocuments } from '../fixtures/samples'
 import { demoService } from '../services/demo'
-import { Panel } from './DocumentTools'
+import { Extraction, Panel } from './DocumentTools'
 import type { InputSource } from '../hooks/Intake'
-import type { Document, Fields } from '../services/contracts'
+import type { Document, Fields, Review } from '../services/contracts'
 import { downloadJson, organizeText } from './organizeText'
-import { demoMode, onlineMode } from '../services/workspace'
+import { demoMode } from '../services/workspace'
 import type { PipelineRun } from './Pipeline'
-import { ProcessingAction, ReportActions, ReportDetails, ReportFeedback, useReport } from './LiveResults'
 import type { OrganizedText } from './organizeText'
 
 type Result = { kind: 'example'; fields: Fields } | { kind: 'text'; data: OrganizedText }
 
-export function DocumentFlow({ source, update, review, example, run, start }: {
+export function DocumentFlow({ source, update, review, example, run, start, documents, edit, save }: {
+  documents: Document[]
+  edit: (id:string,fields:Fields) => void
+  save: (doc:Document,review:Review) => Promise<void>
   source: InputSource | null
   update: (source: InputSource | null) => void
   review: (id: string) => void
@@ -33,16 +36,19 @@ export function DocumentFlow({ source, update, review, example, run, start }: {
   const intake = useIntakeActions(update)
 
   return <>
-    {!source ? <section className="quick-start">
+    {!source ? <>
       <FileDrop onFiles={intake.drop} />
-      <div className="quick-start-icon"><Upload size={27} strokeWidth={1.5} /></div>
-      <h2>Add a document</h2>
-      <p>Drop a PDF or image here, or paste your text.</p>
-      <div className="intake-actions">{intake.actions}</div>
-      <button type="button" className="text-link" onClick={() => update({ kind: 'example' })}>Try an example <ArrowRight size={15} /></button>
-      {intake.message}
-    </section> : source.kind === 'file' && !demoMode ? <LiveFlow key={source.document.id} document={source.document}
-      run={run} start={() => start(source.document, false)} reset={() => update(null)} select={() => review(source.document.id)} />
+      <SourceDesk documents={documents} busy={intake.busy} actions={intake.actions} message={intake.message}
+        open={document => update({kind:'file', document})}/>
+    </> : source.kind === 'file' && !demoMode ? <div className="proof-review">
+      <div className="proof-tools">
+        <button type="button" className="text-link" onClick={() => update(null)}>← All sources</button>
+        <span>{source.document.name}</span>
+      </div>
+      <Extraction key={source.document.id} document={source.document} run={run}
+        edit={fields => edit(source.document.id,fields)} save={decision => save(source.document,decision)}
+        select={() => review(source.document.id)} start={() => start(source.document, false)}/>
+    </div>
     : <FlowContent key={source.kind === 'file' ? source.document.id : source.kind === 'text' ? source.text : source.kind}
       source={source} example={example ?? sampleDocuments[0]} reset={() => update(null)} useExample={() => update({ kind: 'example' })} review={review} />}
     {source && <FileDrop onFiles={files => {
@@ -52,37 +58,6 @@ export function DocumentFlow({ source, update, review, example, run, start }: {
     {intake.picker}
     {intake.dialog}
   </>
-}
-
-function LiveFlow({ document, run, start, reset, select }: {
-  document: Document
-  run: PipelineRun
-  start: () => void
-  reset: () => void
-  select: () => void
-}) {
-  const { report, error, retry } = useReport(document)
-  return <div className="flow-workbench">
-    <div className="flow-heading">
-      <div className="flow-steps" aria-label="Document workflow"><span>1. Add</span><span aria-current={!report ? 'step' : undefined}>2. Extract</span><span aria-current={report ? 'step' : undefined}>3. Review</span></div>
-      <button type="button" className="text-link" onClick={reset}>Start over</button>
-    </div>
-    <div className="workspace-columns">
-      <DocumentPreview key={document.id} document={document} />
-      <Panel title={report ? 'Review your results' : 'Get useful details'}>
-        <div className="flow-output">
-          {report ? <>
-            <ReportDetails report={report} />
-            <Link className="text-link" to="/workspace/extraction" onClick={select}>Open extracted details <ArrowRight size={15} /></Link>
-            <ReportActions document={document} report={report} />
-          </> : document.fields ? <ReportFeedback error={error} retry={retry} /> :
-            <p>{onlineMode ? 'Extract details with Groq. Use non-sensitive sources only.' : 'Extract details on this computer with the local model.'}</p>}
-          <ProcessingAction document={document} run={run} start={start} />
-          <Link className="text-link" to="/workspace/transform" onClick={select}>Transform document <ArrowRight size={15} /></Link>
-        </div>
-      </Panel>
-    </div>
-  </div>
 }
 
 function FlowContent({ source, example, reset, useExample, review }: {

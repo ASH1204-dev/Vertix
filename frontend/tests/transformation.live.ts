@@ -125,8 +125,8 @@ test('Phase 5 keeps an unrelated source grounded and exports an unsigned contrac
 
 
 test('Phase 5 opens the selected template from an archival tab', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button',{name:/skip intro/i}).click()
+  await page.goto('/archive')
+  await expect(page.getByRole('heading',{name:'Make sense of any document.'})).toBeVisible()
   await page.getByRole('tab',{name:'Report'}).click()
   await page.getByRole('link',{name:'Open report builder'}).click()
   await expect(page.getByRole('combobox',{name:'Output type'})).toHaveValue('report')

@@ -21,7 +21,9 @@ export type Picture = {data:string; alt:string; credit:string; url?:string}
 export type Movie = {title:string; channel:string; duration:string; url:string; thumbnail?:string}
 export type Resources = {video?:Movie|null; image?:Picture|null; status?:string}
 export type Block={label:string; detail:string}
+export type SlideStyle = {theme:Theme; font:string; accent:string}
 export type Slide = Step & Resources & {
+  design?:Partial<SlideStyle>
   question?:string; answer?:string; provenance?:string; warning?:string; details:string[]
   explanation:string; parts:string[]; notes:string; equation:string; rows:[string,string,string][]
   evidence:{page:number; quote:string; ocr:boolean}[]; edited?:boolean

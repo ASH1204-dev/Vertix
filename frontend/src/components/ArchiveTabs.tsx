@@ -118,10 +118,7 @@ function ArchiveTab({ index, selected, choose }: TabProps) {
     onPointerDown={event => { if (event.button === 0) setPressed(true) }}
     onPointerUp={() => setPressed(false)} onPointerLeave={release} onPointerCancel={release}>
     <span className="tab-entry"><span className="tab-face" ref={face}>
-      <svg className="tab-stock" aria-hidden="true" viewBox="0 0 160 62" preserveAspectRatio="none">
-        <path d={sakura ? 'M-5 104L10 16Q12 2 25 2H135Q148 2 151 16L166 104Z' : 'M1 104V13Q1 2 11 2H136Q143 2 147 11L159 40V104Z'}/>
-      </svg>
-      <span className="tab-paper"><span className={'mark mark-' + index} aria-hidden="true" />{label}</span>
+      <span className="tab-paper"><span className={'mark mark-' + index} aria-hidden="true">0{index+1}</span>{label}</span>
     </span></span>
   </button>
 }

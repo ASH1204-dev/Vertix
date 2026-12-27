@@ -8,7 +8,7 @@ import {writeSlide} from './generation'
 import {scene,checkScene} from './scene'
 import type {Field} from './scene'
 import {blank, layouts, movieText, themes} from './model'
-import type {Deck, Layout, Plan, Slide, Theme} from './model'
+import type {Deck, Layout, Plan, Slide, SlideStyle, Theme} from './model'
 
 function diagramSource(parts:string[]){
   // Only plain labels and fixed edges, never interpret arbitrary Mermaid directives.
@@ -56,12 +56,31 @@ export function Editor({initial,plan,consent,reset}:Props){
   const [busy,setBusy]=useState('')
   const [message,setMessage]=useState('')
   const [show,setShow]=useState(false)
+  const [inspector,setInspector]=useState(false)
+  const [rail,setRail]=useState(true)
+  const [scope,setScope]=useState('This slide')
+  const [targets,setTargets]=useState<number[]>([])
   const abort=useRef<AbortController|null>(null)
   const stage=useRef<HTMLDivElement>(null)
   const {deck,index}=frame
   const {slides}=deck
   const s=slides[index]
   const count=slides.length
+  const preview=scope==='Selected slides'?slides[targets[0]]:s
+  const style={theme:deck.theme,font:deck.font,accent:deck.accent,...(scope==='Entire presentation'?{}:preview?.design)}
+  function applyStyle(values:Partial<SlideStyle>){
+    if(scope==='Entire presentation'){
+      const next=slides.map(item=>{
+        const design={...item.design}
+        for(const key of Object.keys(values) as (keyof SlideStyle)[])delete design[key]
+        return {...item,design}
+      })
+      commit({...values,slides:next})
+    }else {
+      const indices=scope==='This slide'?[index]:targets
+      commit({slides:slides.map((item,i)=>indices.includes(i)?{...item,design:{...item.design,...values}}:item)})
+    }
+  }
   const sections=plan.sections
   const art=scene(deck,s,index,sections)
   const editing=art.items.find(i=>i.kind==='label'&&i.field&&i.field===field)
@@ -73,6 +92,7 @@ export function Editor({initial,plan,consent,reset}:Props){
   const selected=field?valueOf(field):''
   const [draft,setDraft]=useState('')
   function commit(changes:Partial<Deck>,at=index){
+    if(changes.slides && changes.slides.length!==count)setTargets([])
     setPast(old=>[...old.slice(-31),frame])
     setFuture([])
     setFrame({deck:{...deck,...changes},index:at})
@@ -88,6 +108,7 @@ export function Editor({initial,plan,consent,reset}:Props){
   }
   function move(i:number){
     const next=[...slides]
+    setTargets([])
     next.splice(index,1);next.splice(i,0,s)
     commit({slides:next},i)
   }
@@ -97,10 +118,12 @@ export function Editor({initial,plan,consent,reset}:Props){
   }
   function undo(){
     if(!past.length)return
+    setTargets([])
     setFuture([frame,...future]);setFrame(past[past.length-1]);setPast(past.slice(0,-1));setField(undefined)
   }
   function redo(){
     if(!future.length)return
+    setTargets([])
     setPast([...past,frame]);setFrame(future[0]);setFuture(future.slice(1));setField(undefined)
   }
   function close(){
@@ -174,8 +197,8 @@ export function Editor({initial,plan,consent,reset}:Props){
     </header>
     <div className="ps-bar" role="status">{busy?<>{busy}<button onClick={()=>abort.current?.abort()}>Cancel</button></>:message||<>
       <Check size={15}/>{count} {deck.output==='guide'?'chapters':'slides'} · Session only {notices.length>0?' · '+notices.join(' · '):''}</>}</div>
-    <main className="ps-grid" aria-busy={!!busy}>
-      <aside className="ps-rail" inert={!!busy||show}>
+    <main className="ps-grid" data-rail={rail} data-inspector={inspector} aria-busy={!!busy}>
+      <aside className="ps-rail" id="slides" hidden={!rail} inert={!!busy||show}>
         <div className="ps-toolbar"><b>Slides</b><button aria-label="Add slide" disabled={count===20} onClick={()=>insert(blank())}><Plus size={18}/></button></div>
         <div className="ps-thumbs">{slides.map((item,i)=>
           <button key={i} aria-current={i===index} aria-label={'Slide '+(i+1)+' '+item.heading} onClick={()=>go(i)}>
@@ -183,7 +206,9 @@ export function Editor({initial,plan,consent,reset}:Props){
       </aside>
       <div className="ps-center">
         <div className="ps-toolbar" inert={!!busy||show}>
-          <span>Slide {index+1} of {count}</span>
+          <button className="ps-toggle" aria-expanded={rail} aria-controls="slides" onClick={()=>setRail(!rail)}>Slides</button>
+          <span>{index+1} / {count}</span>
+          <button className="ps-toggle" aria-expanded={inspector} aria-controls="inspector" onClick={()=>setInspector(!inspector)}>Edit &amp; design</button>
           <button aria-label="Move up" disabled={!index} onClick={()=>move(index-1)}><ArrowUp size={17}/></button>
           <button aria-label="Move down" disabled={index===count-1} onClick={()=>move(index+1)}><ArrowDown size={17}/></button>
           <button aria-label="Duplicate slide" disabled={count===20} onClick={()=>insert({...s})}><Copy size={16}/></button>
@@ -206,23 +231,32 @@ export function Editor({initial,plan,consent,reset}:Props){
           </div>}
         </div>
         <div className="ps-notes" inert={show||!!busy}>
-          <label>Speaker notes<textarea rows={3} key={index+s.notes} maxLength={1500} defaultValue={s.notes}
-            onBlur={e=>{if(e.target.value!==s.notes)update({notes:e.target.value})}}/></label>
+          <details><summary>Speaker notes</summary><textarea aria-label="Speaker notes" rows={3} key={index+s.notes} maxLength={1500} defaultValue={s.notes}
+            onBlur={e=>{if(e.target.value!==s.notes)update({notes:e.target.value})}}/></details>
           <small>Select text on the slide to edit. Use the arrow keys to navigate.</small>
         </div>
       </div>
-      <aside className="ps-props" inert={show||!!busy}>
-        <h2>Design</h2>
+      <aside id="inspector" className="ps-props" hidden={!inspector} inert={show||!!busy}>
+        <h2>Slide {index+1}</h2>
         {(checkScene(art)||s.warning)&&<p className="ps-warning" role="alert">{checkScene(art)||s.warning}</p>}
         {s.objective&&<p>{s.objective}</p>}
         <ContentFields key={index+'-'+JSON.stringify([s.heading,s.explanation,s.parts,s.details,s.notes,s.question,s.answer])} slide={s} guide={deck.output==='guide'} save={update}/>
-        <label>Theme<select value={deck.theme} onChange={e=>commit({theme:e.target.value as Theme,accent:'',font:''})}>
+        <label>Apply design to<select value={scope} onChange={e=>{setScope(e.target.value);setTargets([index])}}>
+          <option>This slide</option><option>Selected slides</option><option>Entire presentation</option>
+        </select></label>
+        {scope==='Selected slides'&&<div className="ps-targets">{slides.map((_,i)=>
+          <label key={i}><input type="checkbox" checked={targets.includes(i)} aria-label={'Include slide '+(i+1)}
+            onChange={e=>setTargets(e.target.checked?[...targets,i]:targets.filter(t=>t!==i))}/>{i+1}</label>)}</div>}
+        <fieldset disabled={scope==='Selected slides'&&!targets.length}>
+        <label>Theme<select value={style.theme} onChange={e=>applyStyle({theme:e.target.value as Theme,accent:'',font:''})}>
           {Object.keys(themes).map(t=><option key={t}>{t}</option>)}</select></label>
+        <div className="ps-type"><label>Typeface<select value={style.font} onChange={e=>applyStyle({font:e.target.value})}>
+          <option value="">Theme default</option>{['Georgia','Arial','Consolas','Verdana'].map(f=><option key={f}>{f}</option>)}</select></label>
+          <label>Accent<input type="color" value={style.accent||themes[style.theme][2]} onChange={e=>applyStyle({accent:e.target.value})}/></label></div>
+        </fieldset>
+        <p className="ps-scope-note">Layout, content and media affect slide {index+1} only.</p>
         <label>Layout<select value={s.layout} onChange={e=>update({layout:e.target.value as Layout})}>
           {layouts.map(l=><option key={l} disabled={disabled(l)}>{l}</option>)}</select></label>
-        <div className="ps-type"><label>Typeface<select value={deck.font} onChange={e=>commit({font:e.target.value})}>
-          <option value="">Theme default</option>{['Georgia','Arial','Consolas','Verdana'].map(f=><option key={f}>{f}</option>)}</select></label>
-          <label>Accent<input type="color" value={deck.accent||themes[deck.theme][2]} onChange={e=>commit({accent:e.target.value})}/></label></div>
         <label className="button"><ImagePlus size={16}/>{s.image?'Replace image':'Add image'}
           <input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={e=>{
             const file=e.target.files?.[0];e.target.value=''

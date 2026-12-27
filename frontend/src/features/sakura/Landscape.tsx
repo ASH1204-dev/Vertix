@@ -52,9 +52,10 @@ function sway(host:Element, parts:ReturnType<typeof readJoints>, fps:number, str
       weather?.scatter(elapsed, dt * strength)
     },
   })
+  const gateway = host.closest('.vx')
   let visible = false
   function update() {
-    const running = visible && !document.hidden
+    const running = visible && !document.hidden && (!gateway || gateway.hasAttribute('data-sky'))
     if (running) breeze.resume()
     else breeze.pause()
     weather?.play(running)
@@ -64,10 +65,12 @@ function sway(host:Element, parts:ReturnType<typeof readJoints>, fps:number, str
     visible = entry.isIntersecting
     update()
   })
+  gateway?.addEventListener('skychange',update)
   observer.observe(host)
   document.addEventListener('visibilitychange', update)
   return () => {
     document.removeEventListener('visibilitychange', update)
+    gateway?.removeEventListener('skychange',update)
     observer.disconnect()
     breeze.cancel()
     parts.forEach(part => part.node.removeAttribute('transform'))
@@ -79,7 +82,8 @@ function terrain(host: HTMLDivElement, sparse: boolean, subtle: boolean, reduced
   const canvas = host.querySelector('canvas')!
   const ctx = canvas.getContext('2d')
   const strength = subtle ? .42 : 1
-  const parts = readJoints(host)
+  const pinned = !!host.closest('.vx-stage')
+  const parts = readJoints(pinned ? host.querySelector('.west')! : host)
   let width = 0, height = 0
   const petals = Array.from({ length:sparse ? 7 : 18 }, (_, i) => ({
     x:(i * .618 + .098) % 1, y:(i * .414 + .42) % 1,
@@ -170,7 +174,7 @@ function terrain(host: HTMLDivElement, sparse: boolean, subtle: boolean, reduced
     const motion = event.movementX + event.movementY * .65
     if (!motion) return
     wind.x = event.clientX
-    wind.y = event.clientY + scrollY
+    wind.y = event.clientY + (pinned ? 0 : scrollY)
     settle(0, gsap.utils.clamp(-1,1,wind.force + motion * .036))
   }
   function play(running:boolean) {
@@ -183,7 +187,7 @@ function terrain(host: HTMLDivElement, sparse: boolean, subtle: boolean, reduced
     }
     sky.forEach(layer => layer.paused(!running))
   }
-  const stop = sway(host, parts, sparse ? 30 : 60, strength, {
+  const stop = sway(host, parts, sparse || pinned ? 30 : 60, strength, {
     wind:localWind, scatter, play,
   })
   return () => {

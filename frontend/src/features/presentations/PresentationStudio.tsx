@@ -11,6 +11,7 @@ import {citations, defaults, languages, layouts, styles, themes} from './model'
 import type {Deck, Layout, Slide} from './model'
 import {Editor} from './Editor'
 import './studio.css'
+import './atelier.css'
 
 function Select({name,options,value,change}:{name:string;options:string[];value:string;change:(s:string)=>void}){
   return <label>{name}<select value={value} onChange={e=>change(e.target.value)}>{options.map(x=><option key={x}>{x}</option>)}</select></label>
@@ -45,29 +46,50 @@ function Configuration({input,update,videos,setVideos}:{input:Input;update:(p:Pa
       <textarea aria-label="Presentation text" rows={5} maxLength={mode==='Notes or outline'?140000:16000} value={text} onChange={e=>update({text:e.target.value})}
         placeholder={mode==='Notes or outline'?'Paste lecture notes, an article or a full outline…':file?'Turn this PDF into eight slides for exam revision. Keep the formulas and simplify difficult concepts.':'Explain neural networks to first-year students in ten slides, with diagrams and practical examples.'}/>
       {(mode==='Notes or outline')&&<label>Additional instructions<textarea rows={2} maxLength={16000} value={brief.prompt} onChange={e=>patch({prompt:e.target.value})}/></label>}
-      <small role={words>400?'alert':undefined}>{words} / 400 words of instructions · PDF and notes have a separate 140,000 character limit.</small>
+      <small role={words>400?'alert':undefined}>{words} / 400 instruction words · 140,000 characters for notes and PDFs</small>
     </section>
     <section>
       <h2>Output</h2>
       <div className="ps-output" role="group" aria-label="Output mode">
         {(['presentation','guide'] as const).map(output=><button key={output} type="button" aria-pressed={brief.output===output}
-          onClick={()=>patch({output})}>{output==='guide'?'Visual study guide':'Presentation'}</button>)}
+          onClick={()=>patch({output})}><svg viewBox="0 0 134 72" aria-hidden="true">
+            <g transform={output==='guide'?'translate(37 0)':'translate(5 2)'}>
+              <rect width={output==='guide'?60:124} height="68" fill={output==='guide'?'#c4d6cc':'#ebdcc6'}/>
+              {output==='guide'?<>
+                <path d="M8 9H38M8 14H28M8 54H46M8 59H36" stroke="#355963" strokeWidth="2"/>
+                <circle cx="34" cy="33" r="14" fill="#446d65"/><path fill="#81a095" d="M6 47 21 29 44 47Z"/>
+              </>:<>
+                <circle cx="92" cy="26" r="16" fill="#b85240"/><path d="M0 55L42 28L87 55L124 37V68H0Z" fill="#708481"/>
+                <path d="M0 59L72 43L124 65V68H0Z" fill="#354654"/><path d="M10 10H46M10 15H29" stroke="#344451" strokeWidth="3"/>
+              </>}
+            </g>
+          </svg>{output==='guide'?'Visual study guide':'Presentation'}</button>)}
       </div>
       <small className="ps-format">{brief.output==='guide'?'Portrait chapters with explanations, examples and review questions.':'Widescreen slides with editable visuals and speaker notes.'}</small>
       <div className="ps-pair">
-        <Select name="Purpose" options={['General','Academic','Exam revision','Teaching','Business','Research']} value={brief.purpose} change={purpose=>patch({purpose})}/>
-        <Select name={brief.output==='guide'?'Chapters':'Slides'} options={['Automatic','5','6','8','10','11','12','15','20']} value={brief.count?String(brief.count):'Automatic'} change={s=>patch({count:Number(s)||0})}/>
-        <Select name="Detail" options={['Concise','Balanced','Comprehensive']} value={brief.detail} change={detail=>patch({detail})}/>
-        <Select name="Language" options={Object.keys(languages)} value={brief.language} change={language=>patch({language})}/>
+        <label>Content depth<select value={brief.detail} onChange={e=>patch({detail:e.target.value})}>
+          <option value="Concise">Precise</option><option>Balanced</option><option>Comprehensive</option>
+        </select></label>
+        <label>{brief.output==='guide'?'Chapters':'Slides'}<select value={brief.count} onChange={e=>patch({count:Number(e.target.value)})}>
+          <option value={0}>Automatic</option>
+          {Array.from({length:20},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
+        </select></label>
       </div>
-      <label>Audience<input placeholder="Who will see this?" maxLength={80} value={brief.audience} onChange={e=>patch({audience:e.target.value})}/></label>
-      <Select name="Visual style" options={Object.keys(styles)} value={brief.style} change={style=>patch({style})}/>
-      <div className="ps-palette">{themes[styles[brief.style]].slice(0,4).map(c=><i key={c} style={{background:c}}/>)}{styles[brief.style]}</div>
-      <div className="ps-checks">
-        <label><input type="checkbox" checked={brief.images} onChange={e=>patch({images:e.target.checked})}/>Images</label>
-        <label><input type="checkbox" checked={brief.graphics} onChange={e=>patch({graphics:e.target.checked})}/>Diagrams and charts</label>
-        <label><input type="checkbox" checked={videos} onChange={e=>setVideos(e.target.checked)}/>YouTube resources</label>
-      </div>
+      <details className="ps-optional">
+        <summary>Style, audience &amp; resources</summary>
+        <div className="ps-pair">
+          <Select name="Purpose" options={['General','Academic','Exam revision','Teaching','Business','Research']} value={brief.purpose} change={purpose=>patch({purpose})}/>
+          <Select name="Language" options={Object.keys(languages)} value={brief.language} change={language=>patch({language})}/>
+        </div>
+        <label>Audience<input placeholder="Who will see this?" maxLength={80} value={brief.audience} onChange={e=>patch({audience:e.target.value})}/></label>
+        <Select name="Visual style" options={Object.keys(styles)} value={brief.style} change={style=>patch({style})}/>
+        <div className="ps-palette">{themes[styles[brief.style]].slice(0,4).map(c=><i key={c} style={{background:c}}/>)}{styles[brief.style]}</div>
+        <div className="ps-checks">
+          <label><input type="checkbox" checked={brief.images} onChange={e=>patch({images:e.target.checked})}/>Images</label>
+          <label><input type="checkbox" checked={brief.graphics} onChange={e=>patch({graphics:e.target.checked})}/>Diagrams and charts</label>
+          <label><input type="checkbox" checked={videos} onChange={e=>setVideos(e.target.checked)}/>YouTube resources</label>
+        </div>
+      </details>
     </section>
   </div>
 }
@@ -100,23 +122,28 @@ export default function PresentationStudio(){
   },[dirty])
   useEffect(()=>()=>running.current?.abort(),[])
   const busy=!!progress
-  async function run(){
+  async function run(generate=false){
     if(running.current)return
     const controller=new AbortController()
     running.current=controller
     setError('')
     const job:Job={signal:controller.signal,progress:setProgress,consent}
     try{
-      if(outline){
-        const deck=await design(outline,input.file,videos,external,job,completed.current)
+      const plan=outline ?? await analyze(input,job)
+      job.signal.throwIfAborted()
+      if(input.brief.count && plan.steps.length!==input.brief.count)
+        throw new Error('The outline did not match your requested count. Please retry.')
+      const requested=/\byoutube\b/i.test(plan.plan.brief.prompt)&&!/\b(?:no|without|exclude|skip)\b.*youtube/i.test(plan.plan.brief.prompt)
+      if(!outline){
+        setOutline(plan)
+        if(requested)setVideos(true)
+      }
+      // Never send generated search terms outside the app without outline review.
+      if(outline || (generate && !videos && !requested && !external)){
+        const deck=await design(plan,input.file,videos,external,job,completed.current)
         job.signal.throwIfAborted()
         setInitial(deck)
         completed.current=[]
-      }else{
-        const result=await analyze(input,job)
-        job.signal.throwIfAborted()
-        if(/\byoutube\b/i.test(result.plan.brief.prompt)&&!/\b(?:no|without|exclude|skip)\b.*youtube/i.test(result.plan.brief.prompt))setVideos(true)
-        setOutline(result)
       }
       window.scrollTo(0,0)
     }catch(e){
@@ -129,7 +156,7 @@ export default function PresentationStudio(){
   function reset(){
     if(!window.confirm('Discard this presentation and start a new one?'))return
     setInitial(undefined);setOutline(undefined);setInput({mode:'Topic or instructions',text:'',brief:defaults})
-    setConsent(false);setExternal(false);setError('')
+    setConsent(false);setExternal(false);setVideos(false);setError('')
   }
   if(onlineMode&&(recovery||!session?.user.email_confirmed_at||session.user.is_anonymous))return <div className="route-loading"><Link to="/login" className="button button-primary">Sign in to Presentation Studio</Link></div>
   if(outline&&initial)return <Editor initial={initial} plan={outline.plan} consent={consent} reset={reset}/>
@@ -140,8 +167,12 @@ export default function PresentationStudio(){
     <header className="ps-top"><Link to="/" aria-label="Vertix home"><Brand/></Link><Link to="/workspace">Workspace</Link><ExperiencePicker/></header>
     <main className="ps-form">
       <h1>{outline?'Review the outline':'Presentation Studio'}</h1>
-      <p>{outline?'Check each title, teaching objective and public search term before generating.':'Start with a PDF, a few words, or both. Edit the slides and download a PowerPoint or PDF.'}</p>
-      <form onSubmit={e=>{e.preventDefault();void run()}}>
+      <p>{outline?'Edit any title or layout, or generate the full set as shown.':'Turn source material into editable slides or a visual study guide.'}</p>
+      <form onSubmit={e=>{
+        e.preventDefault()
+        const button=(e.nativeEvent as SubmitEvent).submitter
+        void run(button?.getAttribute('value')==='generate')
+      }}>
         <fieldset disabled={busy}>
           {!outline?<Configuration input={input} update={values=>setInput({...input,...values})} videos={videos} setVideos={setVideos}/>:<>
             {outline.plan.sections.length>0&&<details className="ps-understood"><summary><Check size={16}/> {pages.size?pages.size+' PDF pages · ':''}{outline.plan.sections.length} sections analyzed</summary>
@@ -183,9 +214,10 @@ export default function PresentationStudio(){
         <div className="ps-submit">
           <small>{onlineMode?'Groq online':'Local AI · Ollama'} · Unsaved work disappears when you leave.</small>
           {busy&&<button type="button" className="button" onClick={()=>running.current?.abort()}>Cancel</button>}
-          <button className="button button-primary" disabled={busy} type="submit">
+          {!outline&&!busy&&!videos&&<button className="button" type="submit" value="outline">Create outline</button>}
+          <button className="button button-primary" disabled={busy} type="submit" value="generate">
             {busy?<><LoaderCircle size={17} className="ps-spin"/><span role="status">{progress}</span></>:
-              <>{error?'Retry':outline?(guide?'Generate study guide':'Generate slides'):'Create outline'}<ArrowRight size={17}/></>}
+              <>{error?'Retry':!outline&&videos?'Create outline':guide?'Generate study guide':'Generate slides'}<ArrowRight size={17}/></>}
           </button>
         </div>
         {busy&&<div className="ps-loader"/>}

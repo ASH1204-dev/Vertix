@@ -47,8 +47,8 @@ function wrap(text:string, font:string, width:number, preserveWords:boolean){
 }
 
 export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
-  const [background,ink,tint,soft,face] = themes[deck.theme]
-  const accent = deck.accent || tint, font = deck.font || face
+  const [background,ink,tint,soft,face] = themes[s.design?.theme ?? deck.theme]
+  const accent = (s.design?.accent ?? deck.accent) || tint, font = (s.design?.font ?? deck.font) || face
   const items:Item[] = []
   const rect=(x:number,y:number,w:number,h:number,color:string,kind:Shape['kind']='rect')=>items.push({kind,x,y,w,h,color})
   function label(value:string,x:number,y:number,w:number,h:number,max:number,field?:Field,color=ink,

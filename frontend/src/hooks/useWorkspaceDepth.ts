@@ -7,7 +7,7 @@ const options = [
   '.workspace-sidebar nav > a', '.advanced-toggle', '.document-list > li',
   '.command-results a', '.pipeline-nodes button', '.segmented button',
   '.quick-start .button:not(.magnet)', '.drop-zone .button', '.flow-output .button',
-  '.overview-activity summary', '.history-card',
+  '.overview-activity summary', '.shelf-sources li', '.history-card',
 ].join(', ')
 
 export function useWorkspaceDepth() {
