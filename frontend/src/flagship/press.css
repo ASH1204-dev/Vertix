@@ -1,0 +1,83 @@
+.impressions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.impressions .leaf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  width: 600px;
+  height: 488px;
+  pointer-events: none;
+  display: block;
+  color: var(--ink);
+  border-radius: 0;
+  text-align: left;
+  box-shadow:
+    0 2px 0 #aeab99,
+    0 6px 3px -3px #0005,
+    0 25px 32px -14px #0208087a;
+  isolation: isolate;
+  backface-visibility: hidden;
+  transition: none;
+}
+.impressions .leaf:active {
+  translate: none;
+}
+.impressions .leaf svg,
+.impressions .leaf .light,
+.impressions .leaf:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.impressions .leaf:before {
+  content: '';
+  z-index: 2;
+  background: var(--grain);
+  opacity: 0.128;
+  mix-blend-mode: multiply;
+}
+.impressions .light {
+  z-index: 3;
+}
+.impressions .document .light {
+  background: linear-gradient(107deg, #fff6d62e, transparent 40%, #3a22142b 99.4%, #100c093d);
+}
+.impressions .summary .light {
+  background: linear-gradient(91deg, #22251126, #2f30120c 14%, #fffde633 97%, #fffde673);
+}
+.impressions .poster .light {
+  background: linear-gradient(96deg, #88170620, transparent 26%, #701b0226);
+}
+.leaf .bar {
+  transform-box: fill-box;
+  transform-origin: left;
+}
+.impressions .sector {
+  transform-origin: 409px 281px;
+}
+.leaf .sights {
+  opacity: 0;
+}
+#transfer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  z-index: 12;
+  width: 600px;
+  height: 488px;
+  display: none;
+  pointer-events: none;
+}
+#transfer svg {
+  overflow: visible;
+}
+.impressions .leaf {
+  overflow: hidden;
+}

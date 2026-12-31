@@ -1,0 +1,51 @@
+.reading-desk .desk-divider {
+  display: none;
+}
+.workspace .reading-desk .panel > header h2,
+.workspace .reading-desk .panel-heading h2 {
+  font:
+    500 clamp(23px, 2vw, 35px)/1.14 VSer,
+    Georgia,
+    serif;
+  letter-spacing: -0.03em;
+}
+.workspace[data-focus='true'] .reading-desk .panel:not(.viewer) {
+  border-radius: 7px;
+  box-shadow: 0 8px 26px #102e2410;
+}
+.workspace .reading-desk .proof-quote {
+  border-inline-start: 3px solid var(--leaf);
+  padding-inline-start: 13px;
+  line-height: 1.5;
+}
+@media (min-width: 1061px) {
+  @container (min-width:920px) {
+    .workspace[data-section] .workspace-stack .workspace-columns.reading-desk:has(.viewer-slot) {
+      grid-template-columns: minmax(0, var(--portion)) 23px minmax(0, var(--rest));
+      gap: 0;
+    }
+    .reading-desk > .desk-divider {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      cursor: col-resize;
+      touch-action: none;
+      user-select: none;
+    }
+    .desk-divider:after {
+      content: '';
+      width: 4px;
+      height: 58px;
+      border-radius: 3px;
+      background: var(--line);
+    }
+    .desk-divider:is(:hover, :focus-visible, :active):after {
+      background: var(--leaf);
+    }
+  }
+}
+@container (max-width:919px) {
+  .workspace[data-section] .workspace-stack .workspace-columns.reading-desk:has(.viewer-slot) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

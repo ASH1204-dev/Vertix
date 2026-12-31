@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Eye, EyeOff } from 'lucide'
 import { StateIcon } from '../components/StateIcon'
 import { Brand } from '../components/Brand'
-import { ExperiencePicker } from '../components/ExperiencePicker'
+import { LightSwitch } from '../components/LightSwitch'
 import { supabase, useAccount } from '../services/account'
 import { errorMessage } from '../services/workspace'
 
@@ -85,7 +85,7 @@ export default function Auth({ mode }: { mode: AuthMode }) {
   }
 
   return <main className="auth-page">
-    <ExperiencePicker />
+    <LightSwitch />
     <Link to="/" className="brand-link"><Brand /></Link>
     <Link className="text-link auth-back" to="/workspace"><ArrowLeft size={15} /> Back to workspace</Link>
     <section className="panel auth-panel">

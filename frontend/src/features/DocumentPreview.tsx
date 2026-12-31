@@ -14,10 +14,11 @@ const PdfPreview = lazy(() => import('./PdfPreview'))
 
 const currency = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' })
 
-export function DocumentPreview({ document, highlight = false, quote, label = 'Source preview', onPageCount, samplePage }: {
+export function DocumentPreview({ document, highlight = false, quote, evidencePage, label = 'Source preview', onPageCount, samplePage }: {
   document: Document
   samplePage?: (close: () => void) => ReactNode
   quote?: string
+  evidencePage?: number
   highlight?: boolean | FieldName
   label?: string
   onPageCount?: (count: number) => void
@@ -61,6 +62,10 @@ export function DocumentPreview({ document, highlight = false, quote, label = 'S
   const file = document.file ?? savedSource?.file
   const sourceText = document.text ?? savedSource?.text
   const match = quote && sourceText ? sourceText.indexOf(quote) : -1
+  useEffect(()=>{
+    if(evidencePage && evidencePage>0 && evidencePage<=pageCount)setPage(evidencePage)
+    if(match>=0) viewer.current?.querySelector('mark')?.scrollIntoView({block:'nearest'})
+  },[evidencePage,pageCount,match,quote])
   const original = kind === 'sample' ? document.original : undefined
   const pdf = file?.type === 'application/pdf' || (file?.name.toLowerCase().endsWith('.pdf') ?? false)
   useEffect(() => {

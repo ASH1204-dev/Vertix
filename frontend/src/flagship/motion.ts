@@ -1,0 +1,169 @@
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { usePreferences } from '../hooks/Preferences'
+import type { attachScroll } from './scrollDriver'
+
+export const ease = (t: number, a = 0, b = 1) => {
+  const f = Math.max(0, Math.min(1, (t - a) / (b - a)))
+  return f * f * (3 - 2 * f)
+}
+
+export function resolution(canvas: HTMLCanvasElement, pixels = 2073600) {
+  const w = canvas.clientWidth || 1,
+    h = canvas.clientHeight || 1
+  const scale = Math.min(devicePixelRatio, 1.6, Math.sqrt(pixels / (w * h)))
+  canvas.width = Math.round(w * scale)
+  canvas.height = Math.round(h * scale)
+}
+
+type Film = 'ascent' | 'focus' | 'breakaway'
+type Paint = (progress: number) => void
+// Map distance to artwork time without a second clock. Each curve is
+// strictly increasing, so reversing input retraces the same frame.
+export function filmProgress(film: Film, p: number) {
+  if (p <= 0 || p >= 1) return Math.min(1, Math.max(0, p))
+  switch (film) {
+    // Reserve space for the title, docking and the last lift off the map.
+    case 'ascent':
+      return p + 0.235 * p * (1 - p)
+    // Ease through the transfer of the total from one sheet to the next.
+    case 'focus':
+      return p + 0.023 * Math.sin(2 * Math.PI * p)
+    // Extend the transition from the finish line through the chart to the form.
+    case 'breakaway':
+      return p + 0.28 * p * p * (1 - p)
+  }
+}
+const seen = new Set<Film>()
+function watched(film: Film) {
+  try {
+    return seen.has(film) || localStorage.getItem('vertix-film-' + film) === 'seen'
+  } catch {
+    return seen.has(film)
+  }
+}
+function remember(film: Film) {
+  if (seen.has(film)) return
+  seen.add(film)
+  try {
+    localStorage.setItem('vertix-film-' + film, 'seen')
+  } catch {
+    /* private window */
+  }
+}
+
+function paintCue(node: HTMLElement, fraction: number) {
+  // Keep progress local to the cue. Inheriting a property through the whole
+  // product would invalidate every field and every SVG node on each scroll.
+  const meter = node.querySelector<HTMLElement>('.scroll-instruction i')
+  if (meter) meter.style.transform = 'scaleX(' + fraction + ')'
+}
+
+export function useFilm(film: Film, enabled = true) {
+  const { reduced, preferences } = usePreferences()
+  const location = useLocation()
+  const [requested, play] = useState<boolean>(() =>
+    Boolean(
+      enabled && !reduced && !watched(film) && (film === 'ascent' || location.state?.cinematic === film),
+    ),
+  )
+  const [arrived, setArrived] = useState(false)
+  const rail = useRef<HTMLDivElement>(null)
+  const driver = useRef<ReturnType<typeof attachScroll> | null>(null)
+  const paint = useRef<Paint | null>(null)
+  const value = useRef(0)
+  const active = requested && enabled && !reduced
+  const playing = active && !arrived
+
+  // Canvas artwork can finish loading after a visitor has already scrolled.
+  const bind = useCallback(
+    (render: Paint) => {
+      paint.current = render
+      render(filmProgress(film, value.current))
+      return () => {
+        if (paint.current === render) paint.current = null
+      }
+    },
+    [film],
+  )
+  const finish = useCallback(() => {
+    remember(film)
+    play(false)
+    setArrived(false)
+    value.current = 0
+  }, [film])
+  const replay = () => {
+    driver.current?.reset()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    value.current = 0
+    paint.current?.(0)
+    setArrived(false)
+    play(true)
+  }
+  useLayoutEffect(() => {
+    if (!active || !rail.current) {
+      if (requested) finish()
+      return
+    }
+    const node = rail.current
+    const html = document.documentElement
+    const prior = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    html.dataset.reel = film
+    let closed = false
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    const seek = (fraction: number) => {
+      const wasEnd = value.current === 1
+      value.current = fraction
+      if (wasEnd !== (fraction === 1)) {
+        if (fraction === 1) remember(film)
+        setArrived(fraction === 1)
+      }
+      paint.current?.(filmProgress(film, fraction))
+      paintCue(node, fraction)
+    }
+    import('./scrollDriver')
+      .then(({ attachScroll }) => {
+        if (!closed) driver.current = attachScroll(node, seek, preferences.motion === 'system')
+      })
+      .catch(() => {
+        if (!closed) finish()
+      })
+    function key(e: KeyboardEvent) {
+      if (e.key === 'Escape' && value.current < 1) finish()
+    }
+    // Once someone starts working, retire the pin and all cinematic resources.
+    // Keep the relative position of the real page when removing the scroll distance.
+    function engage(e: Event) {
+      if (value.current !== 1 || film === 'ascent' || !(e.target instanceof Element)) return
+      if (e.target.closest('.film-replay, .film-skip')) return
+      if (e.target.closest('input,textarea,select,summary,[contenteditable],.intake-actions,.ps-form button'))
+        finish()
+    }
+    document.addEventListener('keydown', key)
+    node.addEventListener('focusin', engage)
+    return () => {
+      closed = true
+      const offset = parseFloat(html.style.getPropertyValue('--journey-offset')) || 0
+      const y = Math.max(0, window.scrollY - offset)
+      driver.current?.destroy()
+      driver.current = null
+      node.removeEventListener('focusin', engage)
+      document.removeEventListener('keydown', key)
+      delete html.dataset.reel
+      history.scrollRestoration = prior
+      if (node.isConnected) window.scrollTo({ top: y, behavior: 'instant' })
+      value.current = 0
+    }
+  }, [active, film, requested, finish, preferences.motion])
+  useLayoutEffect(() => {
+    if (!playing) return
+    document.documentElement.dataset.film = film
+    if (rail.current) paintCue(rail.current, value.current)
+    return () => {
+      delete document.documentElement.dataset.film
+    }
+  }, [film, playing])
+  return { active, playing, finish, bind, rail, replay, reduced, film }
+}
+export type FilmState = ReturnType<typeof useFilm>

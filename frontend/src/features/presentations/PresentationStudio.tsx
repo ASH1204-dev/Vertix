@@ -1,8 +1,10 @@
-import {useEffect, useRef, useState} from 'react'
-import {Link, useBlocker} from 'react-router-dom'
+import {useFilm} from '../../flagship/motion'
+import {Playback} from '../../flagship/Signature'
+import {Breakaway} from '../../flagship/Breakaway'
+import {lazy, Suspense, useEffect, useRef, useState} from 'react'
+import {Link, useBlocker, useSearchParams} from 'react-router-dom'
 import {ArrowRight, Check, FileText, LoaderCircle, Paperclip, Plus, X} from 'lucide-react'
-import {Brand} from '../../components/Brand'
-import {ExperiencePicker} from '../../components/ExperiencePicker'
+import {Masthead} from '../../components/Masthead'
 import {useAccount} from '../../services/account'
 import {onlineMode} from '../../services/workspace'
 import {analyze, design} from './generation'
@@ -12,15 +14,18 @@ import type {Deck, Layout, Slide} from './model'
 import {Editor} from './Editor'
 import './studio.css'
 import './atelier.css'
-
+import './atlasStudio.css'
+import '../../flagship/products.css'
+import '../../flagship/studio.css'
+const ExampleDeck = lazy(()=>import('./ExampleDeck'))
 function Select({name,options,value,change}:{name:string;options:string[];value:string;change:(s:string)=>void}){
   return <label>{name}<select value={value} onChange={e=>change(e.target.value)}>{options.map(x=><option key={x}>{x}</option>)}</select></label>
 }
-
 function Configuration({input,update,videos,setVideos}:{input:Input;update:(p:Partial<Input>)=>void;videos:boolean;setVideos:(b:boolean)=>void}){
   const {file,text,brief,mode}=input
   const limit=onlineMode?3:8
   const instructions=mode==='Notes or outline'?brief.prompt:text
+  const source=mode==='Notes or outline'?text:''
   const words=instructions.trim()?instructions.trim().split(/\s+/).length:0
   const patch=(values:Partial<typeof brief>)=>update({brief:{...brief,...values}})
   const [error,setError]=useState('')
@@ -32,38 +37,29 @@ function Configuration({input,update,videos,setVideos}:{input:Input;update:(p:Pa
   }
   return <div className="ps-source">
     <section>
-      <h2>Source material</h2>
+      <div className="ps-material">
       <div className="ps-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();pick(e.dataTransfer.files[0])}}>
         <label><input className="sr-only" type="file" accept="application/pdf,.pdf" aria-label="Upload PDF"
           onChange={e=>{pick(e.target.files?.[0]);e.target.value=''}}/>
-          {file?<FileText/>:<Paperclip/>}<span>{file?file.name:'Upload a PDF'}<small>{file?'Replace file':'Drop a file here or browse · '+limit+' MB, 35 pages'}</small></span></label>
+          {file?<FileText/>:<Paperclip/>}<span>{file?file.name:'Upload a document'}<small>{file?'Replace file':'PDF · Drop here or browse · '+limit+' MB, 35 pages'}</small></span></label>
         {file?<button type="button" aria-label="Remove PDF" onClick={()=>update({file:undefined})}><X size={20}/></button>:<Plus size={18}/>}
       </div>
       {error&&<p role="alert">{error}</p>}
-      <div className="ps-separator">{file?'Add context':'or generate from text'}</div>
-      <div className="ps-tabs">{(['Topic or instructions','Notes or outline'] as const).map(m=>
-        <button key={m} type="button" aria-pressed={m===mode} onClick={()=>update({mode:m})}>{m}</button>)}</div>
-      <textarea aria-label="Presentation text" rows={5} maxLength={mode==='Notes or outline'?140000:16000} value={text} onChange={e=>update({text:e.target.value})}
-        placeholder={mode==='Notes or outline'?'Paste lecture notes, an article or a full outline…':file?'Turn this PDF into eight slides for exam revision. Keep the formulas and simplify difficult concepts.':'Explain neural networks to first-year students in ten slides, with diagrams and practical examples.'}/>
-      {(mode==='Notes or outline')&&<label>Additional instructions<textarea rows={2} maxLength={16000} value={brief.prompt} onChange={e=>patch({prompt:e.target.value})}/></label>}
-      <small role={words>400?'alert':undefined}>{words} / 400 instruction words · 140,000 characters for notes and PDFs</small>
+      </div>
+      <label className="source-box">Source text
+        <textarea rows={2} maxLength={140000} value={source} placeholder="Paste notes, an article or an outline…"
+          onChange={e=>update(e.target.value?{mode:'Notes or outline',text:e.target.value,brief:{...brief,prompt:instructions}}:{mode:'Topic or instructions',text:instructions,brief:{...brief,prompt:''}})}/>
+      </label>
+      <label className="brief-box">Presentation instructions
+        <textarea aria-label="Presentation text" rows={2} maxLength={16000} value={instructions}
+          placeholder="Describe the topic, audience or tone…" onChange={e=>source?patch({prompt:e.target.value}):update({text:e.target.value})}/>
+        {words>300&&<small role={words>400?'alert':undefined}>{words} / 400 instruction words</small>}
+      </label>
     </section>
-    <section>
-      <h2>Output</h2>
+    <section className="ps-settings">
       <div className="ps-output" role="group" aria-label="Output mode">
         {(['presentation','guide'] as const).map(output=><button key={output} type="button" aria-pressed={brief.output===output}
-          onClick={()=>patch({output})}><svg viewBox="0 0 134 72" aria-hidden="true">
-            <g transform={output==='guide'?'translate(37 0)':'translate(5 2)'}>
-              <rect width={output==='guide'?60:124} height="68" fill={output==='guide'?'#c4d6cc':'#ebdcc6'}/>
-              {output==='guide'?<>
-                <path d="M8 9H38M8 14H28M8 54H46M8 59H36" stroke="#355963" strokeWidth="2"/>
-                <circle cx="34" cy="33" r="14" fill="#446d65"/><path fill="#81a095" d="M6 47 21 29 44 47Z"/>
-              </>:<>
-                <circle cx="92" cy="26" r="16" fill="#b85240"/><path d="M0 55L42 28L87 55L124 37V68H0Z" fill="#708481"/>
-                <path d="M0 59L72 43L124 65V68H0Z" fill="#354654"/><path d="M10 10H46M10 15H29" stroke="#344451" strokeWidth="3"/>
-              </>}
-            </g>
-          </svg>{output==='guide'?'Visual study guide':'Presentation'}</button>)}
+          onClick={()=>patch({output})}><span className={'format-art '+output} aria-hidden="true"><i/><i/><i/></span>{output==='guide'?'Visual study guide':'Presentation'}</button>)}
       </div>
       <small className="ps-format">{brief.output==='guide'?'Portrait chapters with explanations, examples and review questions.':'Widescreen slides with editable visuals and speaker notes.'}</small>
       <div className="ps-pair">
@@ -93,9 +89,10 @@ function Configuration({input,update,videos,setVideos}:{input:Input;update:(p:Pa
     </section>
   </div>
 }
-
 export default function PresentationStudio(){
   const {session,recovery}=useAccount()
+  const [params, setParams] = useSearchParams()
+  const [sample, setSample] = useState(params.get('sample') === 'alpine')
   const [input,setInput]=useState<Input>({mode:'Topic or instructions',text:'',brief:defaults})
   const [outline,setOutline]=useState<Outline>()
   const [initial,setInitial]=useState<Deck>()
@@ -106,8 +103,8 @@ export default function PresentationStudio(){
   const [error,setError]=useState('')
   const running=useRef<AbortController|null>(null)
   const completed=useRef<Slide[]>([])
-  const dirty=!!(input.file||input.text||initial||outline)
-  const blocker=useBlocker(dirty)
+  const dirty=!!(input.file||input.text||initial||outline||sample)
+  const blocker=useBlocker(({currentLocation,nextLocation})=> dirty && currentLocation.pathname !== nextLocation.pathname)
   useEffect(()=>{
     if(blocker.state==='blocked'){
       if(window.confirm('Leave Presentation Studio? Unsaved work will be lost.'))blocker.proceed()
@@ -122,6 +119,7 @@ export default function PresentationStudio(){
   },[dirty])
   useEffect(()=>()=>running.current?.abort(),[])
   const busy=!!progress
+  const film=useFilm('breakaway',!outline&&!initial&&!sample&&!busy&&(!onlineMode||!!session?.user.email_confirmed_at))
   async function run(generate=false){
     if(running.current)return
     const controller=new AbortController()
@@ -155,19 +153,31 @@ export default function PresentationStudio(){
   }
   function reset(){
     if(!window.confirm('Discard this presentation and start a new one?'))return
-    setInitial(undefined);setOutline(undefined);setInput({mode:'Topic or instructions',text:'',brief:defaults})
+    if (params.has('sample')) setParams({},{replace:true})
+    setSample(false);setInitial(undefined);setOutline(undefined);setInput({mode:'Topic or instructions',text:'',brief:defaults})
     setConsent(false);setExternal(false);setVideos(false);setError('')
   }
   if(onlineMode&&(recovery||!session?.user.email_confirmed_at||session.user.is_anonymous))return <div className="route-loading"><Link to="/login" className="button button-primary">Sign in to Presentation Studio</Link></div>
+  if(sample)return <Suspense fallback={<p className="route-loading" role="status">Opening sample deck…</p>}><ExampleDeck reset={reset}/></Suspense>
   if(outline&&initial)return <Editor initial={initial} plan={outline.plan} consent={consent} reset={reset}/>
   const pages=new Set(outline?.plan.sections.map(s=>s.page).filter(Boolean))
   const needsTopics=videos||external
   const guide=input.brief.output==='guide'
-  return <div className="ps">
-    <header className="ps-top"><Link to="/" aria-label="Vertix home"><Brand/></Link><Link to="/workspace">Workspace</Link><ExperiencePicker/></header>
-    <main className="ps-form">
-      <h1>{outline?'Review the outline':'Presentation Studio'}</h1>
-      <p>{outline?'Edit any title or layout, or generate the full set as shown.':'Turn source material into editable slides or a visual study guide.'}</p>
+  return <div ref={film.rail} data-runway={film.active?'breakaway':undefined}>
+    <div className={outline?'ps ps-outline':'ps launch'}>
+    <Masthead/>
+    <main className="ps-form" inert={film.playing}>
+      <div className="studio-heading">
+        <div>{outline?<><h1>Review the <i>outline</i></h1><p>Edit the titles, layouts and sources before generating.</p></>:
+          <><h1><span><b>Presentation</b></span> <span><i>Studio</i></span></h1><p><span>Give your thinking a visual voice.</span></p></>}
+        </div>
+        {!outline && !busy && <button type="button" className="deck-sample" onClick={()=>{
+          if (!dirty || window.confirm('Replace this brief with the synthetic Alpine lakes example?')) {
+            setInput({mode:'Topic or instructions',text:'',brief:defaults})
+            setSample(true)
+          }
+        }}><img src="/alpine.jpg" alt=""/><span>Edit sample deck<small>Alpine lakes · 4 slides</small></span></button>}
+      </div>
       <form onSubmit={e=>{
         e.preventDefault()
         const button=(e.nativeEvent as SubmitEvent).submitter
@@ -224,5 +234,7 @@ export default function PresentationStudio(){
         {error&&<p role="alert">{error}</p>}
       </form>
     </main>
-  </div>
+    {film.active&&<Breakaway finish={film.finish} bind={film.bind}/>}
+    {!outline&&!busy&&<Playback state={film} name="Breakaway"/>}
+  </div></div>
 }

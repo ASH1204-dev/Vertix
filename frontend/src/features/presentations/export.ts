@@ -54,7 +54,7 @@ async function pdfFile(deck:Deck,sections:Section[],signal:AbortSignal){
   const {PDFDocument,PDFName,PDFString,StandardFonts,rgb}=await import('pdf-lib')
   const pdf=await PDFDocument.create()
   pdf.setTitle(deck.slides[0].heading)
-  const fonts=await Promise.all([StandardFonts.Helvetica,StandardFonts.HelveticaBold,StandardFonts.TimesRoman,StandardFonts.Courier].map(f=>pdf.embedFont(f)))
+  const fonts=await Promise.all([StandardFonts.Helvetica,StandardFonts.HelveticaBold,StandardFonts.TimesRoman,StandardFonts.Courier,StandardFonts.TimesRomanBold,StandardFonts.CourierBold].map(f=>pdf.embedFont(f)))
   const ink=(c:string)=>rgb(parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255)
   for(const [i,s] of deck.slides.entries()){
     signal.throwIfAborted()
@@ -69,12 +69,12 @@ async function pdfFile(deck:Deck,sections:Section[],signal:AbortSignal){
         const b=fit(item,jpg.width,jpg.height)
         page.drawImage(jpg,{x:b.x*px,y:(art.height-b.y-b.h)*px,width:b.w*px,height:b.h*px})
       }else if(item.kind==='label'){
-        const font=fonts[item.bold?1:item.font==='Georgia'?2:item.font==='Consolas'?3:0]
+        const font=fonts[item.font==='Georgia'?(item.bold?4:2):item.font==='Consolas'?(item.bold?5:3):(item.bold?1:0)]
         for(const [j,line] of item.lines.entries()){
           const baseline=y+item.size*(.93+j*1.19)
           let vector=false
-          try{vector=font.widthOfTextAtSize(line,item.size)<=w && (item.font==='Arial'||item.font==='Georgia'||item.font==='Consolas')}catch{/* Rasterize only unsupported glyph runs. */}
-          if(vector)page.drawText(line,{x:x*px,y:(art.height-baseline)*px,font,size:item.size*px,color:ink(item.color)})
+          try{vector=font.widthOfTextAtSize(line,item.size)>0 && (item.font==='Arial'||item.font==='Georgia'||item.font==='Consolas')}catch{/* Rasterize only unsupported glyph runs. */}
+          if(vector)page.drawText(line,{x:x*px,y:(art.height-baseline)*px,font,size:Math.min(item.size,w/font.widthOfTextAtSize(line,1))*px,color:ink(item.color)})
           else{
             const canvas=document.createElement('canvas'),height=item.size*1.4
             canvas.width=Math.ceil(w*2);canvas.height=Math.ceil(height*2)

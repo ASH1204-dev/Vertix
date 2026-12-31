@@ -1,4 +1,5 @@
 import { downloadJson } from './organizeText'
+import { ReadingDesk } from '../flagship/ReadingDesk'
 import { FileDrop } from '../components/FileDrop'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -153,8 +154,8 @@ export function Extraction({ document, edit, run, start, save, select }: { save?
     } catch { setMessage('Clipboard unavailable. Select the value to copy it manually.') }
   }
 
-  return <div className="workspace-columns">
-    <DocumentPreview key={document.id} document={document} highlight={highlight ?? true} quote={reference?.quote} />
+  return <ReadingDesk source={<DocumentPreview key={document.id} document={document} highlight={highlight ?? true}
+    quote={reference?.quote} evidencePage={reference?.page} />}>
     <Panel title={title} actions={<StatusPill>{live ? fields ? document.status : onlineMode ? 'Online file' : 'Local file' : fields ? 'Synthetic demo' : 'Source preview'}</StatusPill>}>
       {save && !fields && <>
         <div className="proof-stage">
@@ -200,7 +201,7 @@ export function Extraction({ document, edit, run, start, save, select }: { save?
       {live && (!save || fields) && <><ProcessingAction document={document} run={run} start={start} />
         <Link className="text-link" onClick={select} to="/workspace/transform">Transform document</Link></>}
     </Panel>
-  </div>
+  </ReadingDesk>
 }
 
 function ReviewDecision({ currentValues, invalid, save }: { currentValues:Fields; invalid:boolean; save:(review:Review)=>Promise<void> }) {

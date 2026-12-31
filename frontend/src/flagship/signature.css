@@ -1,0 +1,211 @@
+@font-face {
+  font-family: VSer;
+  src: url(/flagship/newsreader.woff2) format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: VSer;
+  src: url(/flagship/italic.woff2) format('woff2');
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: VSans;
+  src: url(/flagship/archivo.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: VMono;
+  src: url(/flagship/mono.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+#signature {
+  position: absolute;
+  z-index: 70;
+  left: 4%;
+  top: clamp(34px, 3vw, 45px);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+  font:
+    400 clamp(22px, 2.3vw, 38px)/1 VSer,
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  font-variation-settings: 'opsz' 68;
+  transform-origin: 0 50%;
+  transform: translateY(-50%);
+  view-transition-name: vertix;
+}
+#signature[hidden],
+#signature.signature-product:not(:has(~ * .atlas-head, ~ .ps-editor .ps-top:not([inert]))) {
+  display: none;
+}
+#signature:has(~ .ps-editor) {
+  top: 31px;
+  left: clamp(14px, 1.5vw, 24px);
+  font-size: 25px;
+}
+.ps .ps-top .mark-reserve {
+  width: 103px;
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  #signature:has(~ .ps-editor) {
+    top: 28px;
+    left: 3%;
+    font-size: 20px;
+  }
+  .ps .ps-top .mark-reserve {
+    width: 74px;
+  }
+}
+#signature.signature-gate {
+  color: #192820;
+}
+#signature span {
+  display: block;
+  padding-top: 0.17em;
+  background: linear-gradient(112deg, currentColor 35%, var(--ray, #9b6b2a) 48%, currentColor 60%) 100% 50% /
+    345% 100%;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: moonlight 9s ease-in-out infinite var(--running, running);
+}
+@keyframes moonlight {
+  0%,
+  45% {
+    background-position: 100% 50%;
+  }
+  84%,
+  100% {
+    background-position: 0 50%;
+  }
+}
+#signature.signature-product {
+  --ray: color-mix(in srgb, currentColor 75%, #c89539);
+}
+#signature:has(~ * .ps.launch),
+#signature:has(~ .workspace .press-stage),
+html[data-film] #signature {
+  color: #fff5de;
+  --ray: #daa957;
+}
+html[data-film] #signature {
+  position: fixed;
+}
+html[data-film='focus'] #signature {
+  background: #172c29ce;
+  box-shadow: 0 0 0 5px #172c29ce;
+  border-radius: 2px;
+}
+html[data-motion='reduced'] #signature span {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #signature span {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  #signature span {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+html[data-reel] {
+  scroll-behavior: auto;
+  overflow-anchor: none;
+}
+.film-skip,
+.film-replay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 14px;
+  font:
+    500 14px VSans,
+    sans-serif;
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.film-skip {
+  position: fixed;
+  right: 3.7%;
+  top: clamp(12px, 3vw - 22px, 23px);
+  z-index: 82;
+  background: #0b211ed4;
+  color: #f8efd7;
+  border-radius: 30px;
+  border: 1px solid #e3dcbd69;
+}
+.film-replay:hover,
+.film-skip:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+html[data-film] .atlas-head {
+  visibility: hidden;
+}
+.atlas-head > .atlas-width > .mark-reserve {
+  width: clamp(85px, 10vw, 155px);
+  flex: none;
+}
+.brand-text {
+  font:
+    470 27px/1 VSer,
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.brand-text.brand-icon {
+  font-size: 12px;
+}
+@media (max-width: 440px) {
+  .atlas-head > .atlas-width > .mark-reserve {
+    width: 74px;
+  }
+}
+::view-transition-group(vertix) {
+  z-index: 100;
+}
+::view-transition-old(vertix) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(vertix) {
+  animation: none;
+}
+html[data-motion='reduced']::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  animation: plate-in 0.55s cubic-bezier(0.64, 0, 0.22, 1) both;
+}
+@keyframes plate-in {
+  from {
+    clip-path: polygon(100% 0, 145% 0, 145% 100%, 145% 100%);
+  }
+  to {
+    clip-path: polygon(-45% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

@@ -1,32 +1,33 @@
-# Vertix design system
+# Vertix V2 design system
 
-## Bauhaus archival studio
+## Atlas
 
-The shared static wordmark combines a disc, triangle and square with Vertix. The landing page uses a centred headline framed by three matte shapes on a rail and an arc. The five index tabs introduce the sample reading desk. Only Invoice has a working sample.
+A folded field report connects one source to two outcomes. The cover, editable depth values and four-slide example use fictional measurements from `frontend/src/fixtures/atlas.ts`. The original JPEG illustration is local. Use the static, three-part Vertix mark in `Brand.tsx` and the matching favicon.
 
-## Palette and type
+## Interface colors
 
-The canonical tokens live in `frontend/src/styles/base.css`.
+The interface tokens live in `frontend/src/styles/atlas.css`. Use the aliases defined in `base.css` for surfaces, text, actions and states. The appearance preference uses `vertix-light`. Dusk changes the surrounding interface. PDF, image, sample and slide colors stay independent.
 
-| Role | Colors | Use |
-| --- | --- | --- |
-| Paper, stone, sheet | `#F6F2E9`, `#EAE3D2`, `#FAF8F3` | Hero, desk and raised panels |
-| Ink and graphite | `#141413`, `#575550` | Headings and secondary text |
-| Vermilion | `#D93829` | Primary action, large italic accent, active underline |
-| Cobalt | `#1F4E8C` | Counterweight, links and focus |
-| Ochre | `#E6A82E` | Wedge and registration marks |
-| Error ink and control edge | `#A62B20`, `#857F73` | Warning text and boundaries |
+| Token | Daylight | Dusk | Use |
+| --- | --- | --- | --- |
+| Paper | #F2F3EC | #172928 | Work area |
+| Sheet | #FAFBF6 | #1F3431 | Forms, dialogs and raised surfaces |
+| Ink | #172F2B | #E9EEE5 | Main text |
+| Graphite | #50645E | #B5C8C1 | Supporting text |
+| Signal | #145849 | #A0D8BF | Actions and selected controls |
+| On signal | #FFFFFF | #12342B | Text on primary actions |
+| Error ink | #A53227 | #FFAFA1 | Validation messages with a written explanation |
 
-Use Plus Jakarta Sans for headings and UI, Newsreader Italic for the focal words and IBM Plex Mono for index tabs, amounts and identifiers. Use white lettering on the solid vermilion primary action for contrast.
+## Type and layout
 
-## Motion
+Use Newsreader for page titles, Figtree for controls and reading, and IBM Plex Mono for file or numeric details. Figtree ships with its OFL in `frontend/public/figtree/`. Keep body text at 15–17 px where practical. Use tabular figures for editable values.
 
-Anime.js controls the one-time assembly. GSAP coordinates the pointer offsets and reversible ScrollTrigger timeline. Flip connects category marks and animates the existing document reader frame. Only the decorative edge changes shape with scroll velocity. Lenis runs on the landing route with a single GSAP tick. Form controls and viewers use native scrolling.
+The shared masthead links both tools and the library. The library groups saved work, creation and review in a collapsible sidebar. During review, align the original and fields side by side on larger screens and stack them at tablet widths. On small screens the slide inspector moves below the canvas with an explicit return control.
 
-Reduced motion renders the composed scene at rest. Subtle motion shortens the entrance and limits travel. The static brand and real document content remain stable.
+## Interaction
 
-## Workspace interactions
-
-Use spring easing on interactive rows, navigation options, and selections. Reserve enough space for the lifted item within the group and keep nearby rows stationary. Keyboard focus remains visible independently of pointer hover.
-
-The preview takes 60% of the split view and stacks at 1060 pixels and below or when the available workspace width falls below 920 pixels. Fit to page is the default. Fit to width permits vertical document scrolling. The percentage shows zoom relative to the selected fit mode. Only a deliberate zoom past 100% enables horizontal panning in the viewer. Expand keeps the current page, and Escape returns focus to the expand button.
+- Present both entry points immediately. Keep the example user-controlled and label synthetic material at the point of use.
+- Use a short transition for a change of view and a shared spring for selection. Keep edits, exports and navigation independent of animation completion.
+- Support system and in-app reduced motion, keyboard focus and modal dismissal. Keep the active field associated with its evidence. Label changed values and offer recovery.
+- Only interface preferences belong in browser storage. Studio content lasts until the user leaves the editor. Document persistence follows the selected service.
+- Existing links to `/archive`, `/archive/entrance` and `/#example` retain the earlier walkthrough and its separate appearance preference.

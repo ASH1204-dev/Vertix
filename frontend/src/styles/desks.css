@@ -26,17 +26,11 @@
   .studio .tab-bank button { font-size:clamp(12px,3.3vw,15px); }
 }
 .workspace[data-section] {
-  --ink:#2b2724; --text:var(--ink); --graphite:#645a53; --muted:var(--graphite);
-  --paper:#ebe7e1; --sheet:#f6f3ef; --stone:#d0bcac; --bg:var(--paper); --surface:var(--sheet);
-  --bg-secondary:#ded6cf; --input:#fcfaf7; --elevated:#f9f6f2;
-  --control-edge:#8b7d73; --line-strong:var(--control-edge); --rule:#48312636; --line:var(--rule);
-  --edge:var(--rule); --accent-ink:#592616; --button:#461c0c; --accent:#773923; --accent-soft:#e3d1c3;
-  --signal:#8c4325; --cobalt:#674636; --ochre:#9d623b; --selection:#f3d4a4;
-  --shadow:0 1px 3px #39220e0c,0 7px 18px #39220e06;
-  --lift:0 2px 4px #39220e12,0 9px 18px #39220e0d;
-  background:var(--bg); color:var(--ink);
+  --input:var(--surface);
+  background:var(--bg);
+  color:var(--ink);
 }
-.workspace[data-section] .button-primary { color:#fff; }
+.workspace[data-section] .button-primary { color:var(--button-text); }
 .workspace[data-section] .button-primary:hover { background:var(--accent-ink); }
 .workspace[data-section] .workspace-sidebar { background:var(--surface); }
 .workspace[data-section] .workspace-header { background:transparent; }
@@ -48,11 +42,11 @@
 .workspace[data-section] .workspace-title p { font-size:14px; }
 .workspace[data-section] .workspace-stack { min-width:0; grid-template-columns:minmax(0,1fr); }
 .workspace[data-section] .workspace-content[data-page=""] { max-width:1130px; }
-.workspace .workspace-stack :is(.viewer-stage,.preview-empty) { background:#bcada1; }
-.workspace .workspace-stack .viewer-head { background:#332e2b; color:white; }
+.workspace .workspace-stack :is(.viewer-stage,.preview-empty) { background:var(--artboard); }
+.workspace .workspace-stack .viewer-head { background:#1b3934; color:white; }
 .workspace .flow-workbench .panel { box-shadow:none; }
 .workspace .flow-steps span { padding:9px 13px; }
-.workspace .flow-steps span[aria-current] { background:var(--button); color:white; }
+.workspace .flow-steps span[aria-current] { background:var(--button); color:var(--button-text); }
 .shelf-current { color:var(--muted); font-size:13px; line-height:1.65; margin:14px 0 0; overflow-wrap:anywhere; }
 .shelf-actions,.shelf-head,.shelf-search,.shelf-item,.shelf-sources li,.shelf-search label { display:flex; align-items:center; gap:14px; }
 .shelf-actions,.shelf-head,.shelf-search { flex-wrap:wrap; }

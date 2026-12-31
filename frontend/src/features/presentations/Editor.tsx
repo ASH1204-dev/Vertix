@@ -1,8 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {Link} from 'react-router-dom'
 import {ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Download, ImagePlus, Play, Plus, Redo2, RefreshCw, Trash2, Undo2, X} from 'lucide-react'
-import {Brand} from '../../components/Brand'
-import {ExperiencePicker} from '../../components/ExperiencePicker'
+import {LightSwitch} from '../../components/LightSwitch'
 import {Artboard} from './Artboard'
 import {writeSlide} from './generation'
 import {scene,checkScene} from './scene'
@@ -48,6 +47,9 @@ function ContentFields({slide,guide,save}:{slide:Slide;guide:boolean;save:(value
 type Props={initial:Deck;plan:Plan;consent:boolean;reset:()=>void}
 type Snapshot={deck:Deck;index:number}
 export function Editor({initial,plan,consent,reset}:Props){
+  const sample=initial.synthetic
+  const inspectButton=useRef<HTMLButtonElement>(null)
+  const properties=useRef<HTMLElement>(null)
   const [frame,setFrame]=useState<Snapshot>({deck:initial,index:0})
   const [past,setPast]=useState<Snapshot[]>([])
   const [future,setFuture]=useState<Snapshot[]>([])
@@ -57,6 +59,12 @@ export function Editor({initial,plan,consent,reset}:Props){
   const [message,setMessage]=useState('')
   const [show,setShow]=useState(false)
   const [inspector,setInspector]=useState(false)
+  useEffect(()=>{
+    if(inspector && window.matchMedia('(max-width:960px)').matches){
+      properties.current?.focus({preventScroll:true})
+      properties.current?.scrollIntoView({block:'start'})
+    }
+  },[inspector])
   const [rail,setRail]=useState(true)
   const [scope,setScope]=useState('This slide')
   const [targets,setTargets]=useState<number[]>([])
@@ -185,9 +193,10 @@ export function Editor({initial,plan,consent,reset}:Props){
     (['Split','Feature'].includes(l)&&!s.image) || (['Comparison','Timeline','Process','Hierarchy','Mind map','Worked example','Table','Case study'].includes(l)&&s.parts.length<2)
   return <div className={'ps ps-editor'+(deck.output==='guide'?' ps-portrait':'')}>
     <header className="ps-top" inert={show}>
-      <Link to="/" aria-label="Vertix home"><Brand/></Link>
+      <span className="mark-reserve" aria-hidden="true"/>
       <button onClick={reset}>New presentation</button>
-      <ExperiencePicker/>
+      <LightSwitch/>
+      <Link className="editor-library" to="/workspace">Workspace</Link>
       <div className="ps-tools">
         <button className="icon-button" disabled={!!busy||!past.length} aria-label="Undo" onClick={undo}><Undo2 size={16}/></button>
         <button className="icon-button" disabled={!!busy||!future.length} aria-label="Redo" onClick={redo}><Redo2 size={16}/></button>
@@ -196,7 +205,7 @@ export function Editor({initial,plan,consent,reset}:Props){
       </div>
     </header>
     <div className="ps-bar" role="status">{busy?<>{busy}<button onClick={()=>abort.current?.abort()}>Cancel</button></>:message||<>
-      <Check size={15}/>{count} {deck.output==='guide'?'chapters':'slides'} · Session only {notices.length>0?' · '+notices.join(' · '):''}</>}</div>
+      <Check size={15}/>{sample?'Synthetic example · ':''}{count} {deck.output==='guide'?'chapters':'slides'} · Session only {notices.length>0?' · '+notices.join(' · '):''}</>}</div>
     <main className="ps-grid" data-rail={rail} data-inspector={inspector} aria-busy={!!busy}>
       <aside className="ps-rail" id="slides" hidden={!rail} inert={!!busy||show}>
         <div className="ps-toolbar"><b>Slides</b><button aria-label="Add slide" disabled={count===20} onClick={()=>insert(blank())}><Plus size={18}/></button></div>
@@ -208,7 +217,7 @@ export function Editor({initial,plan,consent,reset}:Props){
         <div className="ps-toolbar" inert={!!busy||show}>
           <button className="ps-toggle" aria-expanded={rail} aria-controls="slides" onClick={()=>setRail(!rail)}>Slides</button>
           <span>{index+1} / {count}</span>
-          <button className="ps-toggle" aria-expanded={inspector} aria-controls="inspector" onClick={()=>setInspector(!inspector)}>Edit &amp; design</button>
+          <button ref={inspectButton} className="ps-toggle" aria-expanded={inspector} aria-controls="inspector" onClick={()=>setInspector(!inspector)}>Edit &amp; design</button>
           <button aria-label="Move up" disabled={!index} onClick={()=>move(index-1)}><ArrowUp size={17}/></button>
           <button aria-label="Move down" disabled={index===count-1} onClick={()=>move(index+1)}><ArrowDown size={17}/></button>
           <button aria-label="Duplicate slide" disabled={count===20} onClick={()=>insert({...s})}><Copy size={16}/></button>
@@ -236,8 +245,14 @@ export function Editor({initial,plan,consent,reset}:Props){
           <small>Select text on the slide to edit. Use the arrow keys to navigate.</small>
         </div>
       </div>
-      <aside id="inspector" className="ps-props" hidden={!inspector} inert={show||!!busy}>
+      <aside ref={properties} tabIndex={-1} aria-label="Slide properties" id="inspector" className="ps-props" hidden={!inspector} inert={show||!!busy}>
+        <button className="ps-return text-link" onClick={()=>{
+          setInspector(false)
+          inspectButton.current?.focus()
+          inspectButton.current?.scrollIntoView({block:'center'})
+        }}><ArrowLeft size={16}/> Back to slide</button>
         <h2>Slide {index+1}</h2>
+        <p className="slide-context">{s.layout} · {s.heading}</p>
         {(checkScene(art)||s.warning)&&<p className="ps-warning" role="alert">{checkScene(art)||s.warning}</p>}
         {s.objective&&<p>{s.objective}</p>}
         <ContentFields key={index+'-'+JSON.stringify([s.heading,s.explanation,s.parts,s.details,s.notes,s.question,s.answer])} slide={s} guide={deck.output==='guide'} save={update}/>
@@ -271,16 +286,16 @@ export function Editor({initial,plan,consent,reset}:Props){
             await navigator.clipboard.writeText(diagramSource(s.parts));setMessage('Mermaid diagram copied')
           })}>Copy Mermaid diagram</button>}
         <details open><summary>Source references</summary>
-          {s.refs.length===0?<p>{s.edited?'User content':'AI explanation'} · No source attached</p>:s.refs.map(i=>
+          {s.refs.length===0?<p>{sample?'Synthetic example':s.edited?'User content':'AI explanation'} · No source attached</p>:s.refs.map(i=>
             <p key={i}><strong>{sections[i].page?'PDF p. '+sections[i].page:'Pasted notes'}{sections[i].ocr?' · OCR':''}</strong><br/>{sections[i].text}</p>)}
           {s.image?.url&&<a href={s.image.url} target="_blank" rel="noreferrer">{s.image.credit}</a>}
         </details>
         {s.video&&<details open><summary>Further learning</summary><a href={s.video.url} target="_blank" className="ps-media" rel="noreferrer">{s.video.thumbnail&&<img src={s.video.thumbnail} alt="" referrerPolicy="no-referrer"/>}{movieText(s.video)}</a></details>}
-        <label>Revise with AI<input maxLength={160} value={direction} onChange={e=>setDirection(e.target.value)} placeholder="Use a simpler example"/></label>
+        {!sample&&<><label>Revise with AI<input maxLength={160} value={direction} onChange={e=>setDirection(e.target.value)} placeholder="Use a simpler example"/></label>
         <button className="button" onClick={()=>void run('Regenerating slide',async signal=>{
           const next=await writeSlide(plan,s,{signal,consent,progress:setBusy},direction)
           signal.throwIfAborted();update({...next,edited:false});setDirection('')
-        })}><RefreshCw size={15}/>Regenerate slide</button>
+        })}><RefreshCw size={15}/>Regenerate slide</button></>}
       </aside>
     </main>
   </div>

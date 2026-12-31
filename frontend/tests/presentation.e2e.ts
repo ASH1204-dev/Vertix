@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 for(const mobile of [false,true])test('text-only Presentation Studio '+(mobile?'mobile':'desktop'),async({page})=>{
   await page.setViewportSize(mobile?{width:390,height:844}:{width:1440,height:900})
   await page.emulateMedia({reducedMotion:'reduce'})
-  if(mobile)await page.addInitScript(()=>localStorage.setItem('vertix-experience','bauhaus'))
+  if(mobile)await page.addInitScript(()=>localStorage.setItem('vertix-light','dusk'))
   const requests:string[]=[]
   const steps=['Plant biology','Water transport','Leaf structure','Transpiration','Water loss'].map((heading,i)=>({
     heading,layout:i===0?'Opening':i===1?'Process':'Concept',refs:[],topic:i===1||i===2?'Water transport':'',

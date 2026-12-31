@@ -1,21 +1,24 @@
 <!doctype html>
-<html lang="en" data-experience="sakura">
+<html lang="en" data-experience="atlas">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#232a32">
-  <style>html { background: #f7f1e2; }html[data-experience=sakura] { background: #232a32; }</style>
+  <meta name="theme-color" content="#f2f3ec">
+  <link rel="preload" href="/figtree/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <style>html{background:#f2f3ec}html[data-experience=dusk]{background:#172928}
+    html[data-entry]:has(#root:empty), html[data-entry]:has(#root > .route-loading),
+    html[data-entry] #root > .route-loading { background:#020203; color:#f5ead0 }
+    html[data-entry]:has(#root > .route-loading) #signature { visibility:hidden }
+  </style>
   <script>
+    if (location.pathname === '/' && !location.hash) document.documentElement.dataset.entry = 'ascent'
     try {
-      if (localStorage.getItem('vertix-experience') === 'bauhaus') {
-        document.documentElement.dataset.experience = 'bauhaus'
-        document.querySelector('meta[name="theme-color"]').content = '#f7f1e2'
-      }
-    } catch { /* Keep Sakura Horizon when preferences are unavailable. */ }
+      if (localStorage.getItem('vertix-light') === 'dusk') document.documentElement.dataset.experience = 'dusk'
+    } catch { /* Use daylight in private windows. */ }
   </script>
-  <meta name="description" content="Upload a document or paste your text. Get the information you need.">
-  <link rel="icon" type="image/svg+xml" href="/vertix.svg">
-  <title>Vertix — Document Intelligence</title>
+  <meta name="description" content="Extract and review document data or create editable presentations and study guides.">
+  <link rel="icon" type="image/svg+xml" href="/flagship/tab.svg">
+  <title>Vertix — Documents and presentations</title>
 </head>
 <body>
   <div id="root"></div>

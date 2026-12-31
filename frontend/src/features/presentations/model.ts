@@ -28,7 +28,7 @@ export type Slide = Step & Resources & {
   explanation:string; parts:string[]; notes:string; equation:string; rows:[string,string,string][]
   evidence:{page:number; quote:string; ocr:boolean}[]; edited?:boolean
 }
-export type Deck = {output?:Output;slides:Slide[]; theme:Theme; font:string; accent:string}
+export type Deck = {output?:Output;slides:Slide[]; theme:Theme; font:string; accent:string; synthetic?:boolean}
 export const blank = (): Slide => ({heading:'New slide',layout:'Concept',topic:'',refs:[],explanation:'Write your explanation here.',parts:[],details:[],notes:'',equation:'',rows:[],evidence:[],edited:true})
 export function citations(slide:Pick<Step,'refs'>, sections:Section[]){
   const pages = [...new Set(slide.refs.map(i=>sections[i]?.page).filter(Boolean))].sort((a,b)=>a-b)

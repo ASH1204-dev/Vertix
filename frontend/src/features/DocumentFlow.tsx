@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileDrop } from '../components/FileDrop'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { SourceDesk } from './SourceDesk'
 import { animate, stagger } from 'animejs'
 import { ArrowRight, FileText } from 'lucide-react'
@@ -33,10 +33,15 @@ export function DocumentFlow({ source, update, review, example, run, start, docu
   run: PipelineRun
   start: (document: Document, fail: boolean) => void
 }) {
-  const intake = useIntakeActions(update)
+  const [params,setParams] = useSearchParams()
+  const sample = params.has('sample')
+  const intake = useIntakeActions(next=>{
+    if (sample) setParams({}, {replace:true})
+    update(next)
+  })
 
   return <>
-    {!source ? <>
+    {!source || sample ? <>
       <FileDrop onFiles={intake.drop} />
       <SourceDesk documents={documents} busy={intake.busy} actions={intake.actions} message={intake.message}
         open={document => update({kind:'file', document})}/>
@@ -51,10 +56,10 @@ export function DocumentFlow({ source, update, review, example, run, start, docu
     </div>
     : <FlowContent key={source.kind === 'file' ? source.document.id : source.kind === 'text' ? source.text : source.kind}
       source={source} example={example ?? sampleDocuments[0]} reset={() => update(null)} useExample={() => update({ kind: 'example' })} review={review} />}
-    {source && <FileDrop onFiles={files => {
+    {source && !sample && <FileDrop onFiles={files => {
       if (window.confirm('Replace the open document? Unsaved results will be lost.')) intake.drop(files)
     }} />}
-    {source && intake.message}
+    {source && !sample && intake.message}
     {intake.picker}
     {intake.dialog}
   </>
@@ -129,7 +134,7 @@ function FlowContent({ source, example, reset, useExample, review }: {
           {source.kind === 'file' && <>
             <FileText className="flow-output-icon" size={27} />
             <h3>Your document is ready to preview.</h3>
-            <p>Automatic extraction for personal files is still in development. Try the full flow with a sample invoice.</p>
+            <p>This preview runs in demo mode. Try the full flow with a sample invoice.</p>
             <button type="button" className="button button-primary" onClick={useExample}>Try an example <ArrowRight size={16} /></button>
           </>}
           {!result && source.kind !== 'file' && <>

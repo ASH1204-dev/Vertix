@@ -1,0 +1,274 @@
+/* Carry the light at the end of the ascent into the map. */
+.crossing .destination i {
+  color: #473423;
+}
+.crossing nav a:last-child {
+  background: #1c1b19;
+  color: #fff2d2;
+  border-radius: 3px;
+  padding: 0 16px;
+  border: 1px solid #edc37785;
+  box-shadow: 0 3px 9px #472e131c;
+}
+.crossing nav a:last-child svg {
+  color: #f0c26c;
+}
+.crossing nav a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 500px) {
+  .crossing nav a:last-child {
+    padding: 0 9px;
+  }
+}
+
+/* Ink surrounds and warm, flat paper inside the reading area. */
+.workspace:has(.press-stage, .reading-desk, .proof-review) {
+  --leaf: #b24b2c;
+  --selection: #efb38b;
+  --accent-ink: #943b24;
+  --button: #aa4025;
+  --button-text: #fff9eb;
+  --accent-soft: #f5e1cb;
+  --line: #46332230;
+  --draft-line: #77472b59;
+  --signal: #993a22;
+  --sheet: #fffbf1;
+  --surface: var(--sheet);
+  --stone: #e8dfcc;
+  --card: #fbf6ea;
+  --paper: #f1ebdc;
+  --artboard: #c8bda7;
+  --elevated: #ebe0ca;
+  --ink: #192f29;
+  --graphite: #5a5e50;
+  --muted: var(--graphite);
+  --cobalt: #8c391f;
+  color: var(--ink);
+  background: var(--paper);
+}
+[data-experience='dusk'] .workspace:has(.press-stage, .reading-desk, .proof-review) {
+  --paper: #10231f;
+  --surface: #1c332e;
+  --sheet: var(--surface);
+  --card: var(--surface);
+  --stone: #29443b;
+  --ink: #faf0dc;
+  --graphite: #c6cbbb;
+  --artboard: #3b5047;
+  --leaf: #ef956c;
+  --line: #fff0c338;
+  --signal: #f2a076;
+  --accent-ink: var(--signal);
+  --cobalt: var(--signal);
+  --accent-soft: #4a362a;
+  --elevated: #354941;
+  --draft-line: #efd6af4d;
+}
+.workspace:has(.reading-desk, .press-stage, .proof-review) .workspace-main {
+  background: var(--paper);
+}
+.workspace .press-heading .intake-upload:hover {
+  background: #a13d24;
+}
+.workspace .press-heading .intake-paste:hover {
+  background: #354f41;
+}
+.workspace:has(.reading-desk, .proof-review)[data-focus='true'] .workspace-main {
+  background: radial-gradient(ellipse at 18% 0%, #254c41, #112f2b 68%, #092421);
+  color: #f8eed7;
+}
+.workspace[data-focus='true']:has(.reading-desk, .proof-review) :is(.atlas-head, .proof-tools) {
+  --ink: #f6efdf;
+  --muted: #e0dfce;
+  --graphite: #dfdccf;
+  --leaf: #ff9368;
+  --accent-ink: #ffbe92;
+  --line: #fff8d537;
+  --draft-line: var(--line);
+  --elevated: #36594c;
+  background: transparent;
+  color: var(--ink);
+}
+.workspace[data-focus='true'] :is(.proof-tools .text-link, .proof-tools > span) {
+  color: inherit;
+}
+.workspace:has(.reading-desk, .proof-review) .reading-desk .panel {
+  color: var(--ink);
+  background: var(--sheet);
+}
+.workspace .reading-desk .viewer-head {
+  background: #102b26;
+  color: #f8f0d9;
+  border-bottom: 1px solid #f7c09066;
+}
+.workspace .reading-desk .viewer-stage {
+  background: var(--artboard);
+}
+.workspace .reading-desk .panel:not(.viewer) > header {
+  border-top: 3px solid #bf5836;
+}
+.workspace .reading-desk .proof-quote {
+  background: var(--accent-soft);
+}
+.workspace:has(.reading-desk) .desk-divider:after {
+  background: #bd916e;
+}
+.workspace:has(.reading-desk) .desk-divider:is(:hover, :focus-visible):after {
+  background: #f8885a;
+}
+.workspace:has(.reading-desk) .atlas-head dialog {
+  color: var(--ink);
+  background: #183830;
+}
+#signature:has(~ .workspace[data-focus='true'] .reading-desk) {
+  color: #fff4da;
+}
+
+/* Studio controls share the timing board's warm markings. Slide SVGs retain
+   their own authored scene tokens in both lighting modes. */
+html .ps:is(.launch, .ps-outline, .ps-editor) {
+  color-scheme: dark;
+  --ink: #fff0d8;
+  --muted: #c1d1d1;
+  --graphite: var(--muted);
+  --rule: #cde0da36;
+  --line: var(--rule);
+  --draft-line: #a5bfbd72;
+  --control-edge: #789798;
+  --edge: #38616a;
+  --signal: #ff9469;
+  --accent: var(--signal);
+  --accent-ink: var(--signal);
+  --cobalt: #ffd497;
+  --button: #ff794e;
+  --button-text: #0e2325;
+  --on-signal: #0e2325;
+  --leaf: #f89168;
+  --paper: #09232e;
+  --sheet: #10343f;
+  --surface: #0a2834;
+  --stone: #173c46;
+  --elevated: #214957;
+  --input: #0d2b35;
+  --accent-soft: #244a54;
+  --error: #ffb399;
+  --error-ink: var(--error);
+  --success: #a4e6c9;
+  --track-light: #18515a;
+  --track: #0d333e;
+  --edge-light: #071c27;
+  --artboard: radial-gradient(ellipse at 34% 32%, var(--track-light), var(--track) 58%, var(--edge-light));
+  color: var(--ink);
+  background: var(--artboard);
+}
+html[data-experience='dusk'] .ps:is(.launch, .ps-outline, .ps-editor) {
+  --track-light: #103540;
+  --track: #0a2531;
+  --edge-light: #03101b;
+  --sheet: #112a33;
+  --surface: #081c26;
+  --input: #0a1f28;
+  --stone: #0e303c;
+  --ink: #f3e6d0;
+}
+#signature:has(~ * .ps-outline, ~ .ps-editor) {
+  color: #fdf0d8;
+}
+.ps.ps-outline .atlas-head {
+  background: #081f2b66;
+}
+.ps.ps-outline .ps-form form {
+  background: none;
+}
+.ps.ps-outline .studio-heading h1 {
+  font:
+    410 clamp(44px, 5vw, 78px)/1.04 VSer,
+    Georgia,
+    serif;
+  letter-spacing: -0.046em;
+}
+.ps.ps-outline .studio-heading h1 i {
+  color: #ff9c71;
+}
+.ps.ps-outline .ps-plan li {
+  border-radius: 5px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  box-shadow: 0 5px 13px #00191c26;
+}
+.ps.ps-outline .ps-plan li:focus-within {
+  border-color: var(--signal);
+}
+.ps.ps-outline .ps-plan li > span {
+  color: #ffba86;
+  font:
+    500 16px VMono,
+    monospace;
+}
+.ps.ps-outline .ps-plan li :is(input, select) {
+  background: var(--input);
+  color: var(--ink);
+  border-color: var(--draft-line);
+  border-radius: 4px;
+}
+.ps.ps-outline .ps-plan li input:first-of-type {
+  font-size: 17px;
+  font-weight: 550;
+}
+.ps.ps-outline .ps-plan li input.ps-goal:not(:focus) {
+  color: var(--muted);
+  background: none;
+}
+.ps.ps-outline .ps-checks input {
+  accent-color: #fc865b;
+}
+.ps.ps-outline .ps-submit,
+.ps.launch .ps-submit {
+  border-color: var(--rule);
+}
+.ps:is(.ps-outline, .launch) .ps-submit .button-primary:disabled {
+  background: #f2c586;
+  color: #0d2a32;
+  opacity: 1;
+}
+.ps.ps-editor .ps-center {
+  background: var(--artboard);
+}
+.ps.ps-editor .ps-bar {
+  background: var(--stone);
+  color: var(--ink);
+}
+.ps.ps-editor .ps-bar > svg,
+.ps.ps-editor .ps-thumbs [aria-current='true'] span {
+  color: #ff9f72;
+}
+.ps.ps-editor .ps-grid > aside,
+.ps.ps-editor .ps-top {
+  background: var(--surface);
+}
+.ps.ps-editor .ps-props h2 {
+  font:
+    460 29px/1.2 VSer,
+    Georgia,
+    serif;
+}
+.ps.ps-editor :is(.ps-top, .ps-toolbar) button:not(.button-primary):hover {
+  background: var(--elevated);
+}
+.ps.ps-editor .ps-notes textarea {
+  color: var(--ink);
+}
+.ps.ps-editor .ps-toolbar .ps-toggle {
+  border-color: var(--draft-line);
+}
+.ps.ps-editor .ps-thumbs [aria-current='true'] svg {
+  outline-color: var(--button);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps .ps-loader,
+  .ps .ps-spin {
+    animation: none;
+  }
+}

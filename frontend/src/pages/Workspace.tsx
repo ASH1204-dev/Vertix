@@ -5,7 +5,8 @@ import { Menu, X } from 'lucide'
 import { SearchCloseIcon, StateIcon } from '../components/StateIcon'
 import { Brand } from '../components/Brand'
 import { Presentation } from 'lucide-react'
-import { ExperiencePicker } from '../components/ExperiencePicker'
+import { Masthead } from '../components/Masthead'
+import { LightSwitch } from '../components/LightSwitch'
 import { Documents, DocumentSelect, Extraction, Panel, ReviewEditor } from '../features/DocumentTools'
 import { Pipeline } from '../features/Pipeline'
 import type { PipelineRun } from '../features/Pipeline'
@@ -40,7 +41,12 @@ const screens = [
   { path: 'settings', label: 'Settings', icon: Settings2, description: 'Manage interface preferences and view integration status.' },
 ]
 
-const primaryPaths = ['', 'new', 'documents', 'extraction', 'transform', 'history', 'review']
+const groups = [
+  { label:'Library', paths:['','documents','history'] },
+  { label:'Create', paths:['new','transform'] },
+  { label:'Check', paths:['extraction','review'] },
+]
+const primaryPaths = groups.flatMap(group=>group.paths)
 
 const route = (path: string) => '/workspace' + (path ? '/' + path : '')
 const idle: PipelineRun = { status: 'idle', events: [] }
@@ -49,7 +55,7 @@ export default function Workspace() {
   const { session, recovery } = useAccount()
   if (onlineMode && (recovery || !session?.user.email_confirmed_at || session.user.is_anonymous)) {
     return <main className="auth-page">
-      <ExperiencePicker />
+      <LightSwitch />
       <Link to="/" className="brand-link"><Brand /></Link>
       <Panel title="Online Mode">
         <p>Sign in with a confirmed email to access your private workspace.</p>
@@ -78,6 +84,19 @@ function WorkspaceContents() {
   const [sample, setSample] = useState(sampleDocuments[0].id)
   const [sidebar, setSidebar] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
+  const menuTrigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLElement>(null)
+  useEffect(()=>{
+    if (!mobileNav) return
+    menu.current?.querySelector<HTMLAnchorElement>('nav a')?.focus()
+    function escape(event:KeyboardEvent) {
+      if (event.key !== 'Escape' || window.document.querySelector('dialog:modal')) return
+      setMobileNav(false)
+      menuTrigger.current?.focus()
+    }
+    window.addEventListener('keydown',escape)
+    return ()=>window.removeEventListener('keydown',escape)
+  },[mobileNav])
   const searchTrigger = useRef<HTMLButtonElement>(null)
   const pointerSearch = useRef(false)
   const [search, setSearch] = useState(false)
@@ -90,7 +109,7 @@ function WorkspaceContents() {
   const current = screens.find((screen) => route(screen.path) === location.pathname.replace(/\/$/, ''))
   const document = documents.find((doc) => doc.id === selected) ?? documents[0]
   const sampleDocument = documents.find((doc) => doc.kind === 'sample' && doc.id === sample) ?? documents.find((doc) => doc.kind === 'sample')
-  const searchResults = screens.filter(({ label }) => label.toLowerCase().includes(query.toLowerCase()))
+  const searchResults = [...screens, { path:'slides', label:'Presentation Studio', icon:Presentation }].filter(({ label }) => label.toLowerCase().includes(query.toLowerCase()))
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -214,16 +233,23 @@ function WorkspaceContents() {
     }
   }
 
+  const command = <button ref={searchTrigger} type="button" className="button command-button" aria-label="Search workspace" aria-haspopup="dialog" onClick={event => { pointerSearch.current = event.detail > 0; setSearch(true) }}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
   return <div ref={workspace} data-focus={focused} onPointerDownCapture={orientPicker} onKeyDownCapture={orientPicker} data-section={['new','extraction','transform','review'].includes(current?.path ?? '') ? 'extraction' : 'library'} className={'workspace' + (sidebar ? ' workspace-collapsed' : '')}>
     <a href="#workspace-content" className="skip-link">Skip to workspace content</a>
-    {!focused && <aside id="workspace-navigation" className={'workspace-sidebar' + (mobileNav ? ' sidebar-open' : '')}>
+    {!focused && <aside ref={menu} id="workspace-navigation" className={'workspace-sidebar' + (mobileNav ? ' sidebar-open' : '')}>
       <div className="workspace-brand">
         <Link to="/" aria-label="Vertix home"><Brand variant={sidebar ? 'icon' : 'nav'} /></Link>
         <button type="button" className="icon-button sidebar-toggle" aria-expanded={!sidebar} aria-label={sidebar ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setSidebar(!sidebar)}><PanelLeftClose size={17} /></button>
       </div>
       <nav aria-label="Workspace navigation">
-        {screens.filter(({ path }) => primaryPaths.includes(path)).map(({ path, label, icon: Icon }) => <NavLink end={!path} key={path} to={route(path)} title={label} onClick={() => { setMobileNav(false); setQuery('') }}><Icon size={18} /><span>{label}</span></NavLink>)}
-        <NavLink to="/presentations" title="Create Presentation"><Presentation size={18}/><span>Presentation Studio</span></NavLink>
+        {groups.flatMap(group => [
+          <span className="workspace-sidebar-label" key={group.label}>{group.label}</span>,
+          ...screens.filter(screen=>group.paths.includes(screen.path)).map(({path,label,icon:Icon})=>
+            <NavLink end={!path} key={path} to={route(path)} title={label} onClick={()=>{setMobileNav(false);setQuery('')}}>
+              <Icon size={18}/><span>{label}</span>
+            </NavLink>),
+          group.label === 'Create' && <NavLink key="slides" to="/presentations" title="Presentation Studio"><Presentation size={18}/><span>Presentation Studio</span></NavLink>,
+        ])}
         <button type="button" className="advanced-toggle" aria-expanded={advancedOpen} aria-label="Advanced tools" onClick={() => setAdvanced(!advancedOpen)}>
           <ChevronDown size={17} /><span>Advanced tools</span>
         </button>
@@ -232,21 +258,15 @@ function WorkspaceContents() {
       <WorkspaceAccount />
     </aside>}
     <div className="workspace-main">
-      <header className="workspace-header">
-        {focused ? <nav className="desk-nav" aria-label="Document navigation">
-          <Link to="/" aria-label="Vertix home"><Brand variant="nav"/></Link>
-          <strong>Document Extraction</strong>
-          <Link to="/workspace">Workspace</Link>
-          <Link to="/workspace/documents">Files</Link>
-          {!demoMode && <Link to="/workspace/history">History</Link>}
-        </nav> : <>
-        <button type="button" className="icon-button workspace-menu" aria-controls="workspace-navigation" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><StateIcon icon={mobileNav ? X : Menu} size={19} /></button>
-        <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to={route('')}>Workspace</Link><ChevronRight size={13} /><span>{current?.path === '' ? 'Library' : current?.label ?? 'Page unavailable'}</span></nav></>}
-        <ExperiencePicker />
-        <button ref={searchTrigger} type="button" className="button command-button" aria-label="Search workspace" aria-haspopup="dialog" onClick={event => { pointerSearch.current = event.detail > 0; setSearch(true) }}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
-      </header>
+      {focused ? <Masthead>{command}</Masthead> : <header className="workspace-header">
+        <button ref={menuTrigger} type="button" className="icon-button workspace-menu" aria-controls="workspace-navigation" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><StateIcon icon={mobileNav ? X : Menu} size={19} /></button>
+        <Link aria-label="Home" className="workspace-mobile-brand" to="/"><Brand/></Link>
+        <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to={route('')}>Workspace</Link><ChevronRight size={13} /><span>{current?.path === '' ? 'Library' : current?.label ?? 'Page unavailable'}</span></nav>
+        <LightSwitch />
+        {command}
+      </header>}
       <main data-page={current?.path} className="workspace-content" id="workspace-content">
-        {!focused && <div className="workspace-title"><div><h1>{current?.label ?? 'Page unavailable'}</h1><p>{current?.description ?? 'Choose a workspace page from the navigation.'}</p></div></div>}
+        {!focused && current?.path !== '' && <div className="workspace-title"><div><h1>{current?.label ?? 'Page unavailable'}</h1><p>{current?.description ?? 'Choose a workspace page from the navigation.'}</p></div></div>}
         <div className="workspace-stack" key={location.pathname}>
           {libraryError && <p className="small" role="status">{libraryError}</p>}
           <Routes>
@@ -273,7 +293,7 @@ function WorkspaceContents() {
     </div>
     {search && <Dialog trigger={searchTrigger} title="Go to a workspace page" closeIcon={<SearchCloseIcon animate={pointerSearch.current} />} onClose={() => { setSearch(false); setQuery('') }}>
       <label className="field-icon"><Search size={16} /><input type="search" aria-label="Search workspace pages" placeholder="Type a page name" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-      <ul className="command-results">{searchResults.map(({ path, label, icon: Icon }) => <li key={path}><Link to={route(path)} onClick={() => { setSearch(false); setQuery('') }}><Icon size={17} /> {label}<ArrowRight size={14} /></Link></li>)}</ul>
+      <ul className="command-results">{searchResults.map(({ path, label, icon: Icon }) => <li key={path}><Link to={path === 'slides' ? '/presentations' : route(path)} onClick={() => { setSearch(false); setQuery('') }}><Icon size={17} /> {label}<ArrowRight size={14} /></Link></li>)}</ul>
       {!searchResults.length && <p className="empty-state">No matching workspace pages.</p>}
     </Dialog>}
   </div>

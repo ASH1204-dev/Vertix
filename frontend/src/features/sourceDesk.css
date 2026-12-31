@@ -1,20 +1,9 @@
 /* A single reading surface. The archive and slide content keep their own palettes. */
-.workspace[data-focus=true] { display:block; --body:'Archivo Variable',sans-serif; font-family:var(--body); }
-.workspace[data-focus=true] .workspace-header { padding:10px clamp(18px,4vw,72px); min-height:70px; gap:22px; }
-.desk-nav { display:flex; align-items:center; gap:clamp(15px,2vw,32px); flex:1; font-size:14px; }
-.desk-nav a { display:flex; align-items:center; min-height:44px; }
-.desk-nav a:hover { color:var(--accent); text-decoration:underline; text-underline-offset:5px; }
-.desk-nav strong { font-weight:555; padding-left:22px; border-left:1px solid var(--line-strong); margin-right:auto; }
+.workspace[data-focus=true] { display:block; font-family:var(--body); }
 .workspace[data-focus=true] .workspace-content { max-width:1440px; padding:clamp(26px,5vh,62px) 5vw; }
-.source-desk { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1fr); gap:clamp(30px,7vw,115px); }
-.source-start { display:flex; flex-direction:column; justify-content:space-between; padding-block:clamp(6px,2vh,20px); gap:clamp(24px,5vh,60px); }
-.source-start h1,.proof-details h1,.proof-heading h2 { font:530 clamp(38px,4.2vw,65px)/1.05 'Archive serif',Georgia,serif; letter-spacing:-.05em; }
-.source-start p,.proof-details p,.source-instructions { font-size:clamp(15px,1.14vw,18px); line-height:1.55; color:var(--muted); max-width:44ch; margin-top:14px; }
-.source-start .intake-actions { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0 12px; justify-content:flex-start; }
-.source-start .intake-actions .button { min-height:50px; padding:10px 22px; border-radius:6px; font-size:15px; }
-.source-start .intake-paste { border:1px solid var(--control-edge); background:transparent; }
-.source-start .source-limit { max-width:none; font-size:13px; margin-top:5px; }
-.source-start .intake-error,.proof-values small,.proof-live small { color:#972c1f; }
+.proof-details h1,.proof-heading h2 {font:520 clamp(32px,3vw,46px)/1.07 var(--serif);letter-spacing:-.04em}
+.proof-details p,.source-instructions {color:var(--muted);line-height:1.5}
+.proof-values small,.proof-live small {color:var(--error)}
 .proof-heading,.proof-meta,.proof-tools,.proof-open,.source-recent button { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .proof-heading { padding-bottom:14px; border-bottom:1px solid var(--control-edge); }
 .proof-heading h2 { font-size:clamp(24px,2.1vw,32px); letter-spacing:-.034em; }
@@ -25,13 +14,6 @@
 .proof-list button[aria-pressed=true] { color:var(--button); }
 .proof-list button[aria-pressed=true] svg:last-child { opacity:1; transform:translateX(3px); }
 .proof-index { position:absolute; z-index:-1; inset:0; background:var(--accent-soft); box-shadow:inset 3px 0 var(--button); }
-.proof-board { min-height:clamp(550px,76vh,860px); position:relative; display:grid; grid-template-rows:auto minmax(0,1fr) auto; padding:clamp(20px,2.1vw,36px); background:var(--stone); color:#492f23; border-radius:5px; }
-.proof-meta { font:470 12px var(--mono); }
-.proof-display { position:relative; margin:24px 0; display:grid; place-items:center; }
-.proof-sheet,.proof-display::before { position:absolute; width:min(82%,45vh,535px); aspect-ratio:.88; container-type:inline-size; }
-.proof-display::before { content:''; background:#e4d6c9; transform:rotate(-5deg) translate(-1.5%,1%); box-shadow:0 2px 4px #51280d18,0 16px 30px #51280d13; }
-.proof-sheet { filter:drop-shadow(0 3px 2px #391c0d18) drop-shadow(0 12px 14px #391c0d18); }
-.proof-display .cafe-slip { width:100%; padding-inline:12cqw; }
 .workspace[data-focus=true] .desk-paper { background:#faf7f2; color:#29241f; }
 .workspace[data-focus=true] .weekly i { background:#b99c87; }
 .workspace[data-focus=true] .weekly div:last-child i { background:#5a2917; }
@@ -62,7 +44,7 @@
 .proof-values small,.proof-live small { grid-column:1/-1; padding-block:3px; }
 .proof-values input,.proof-live input { width:100%; min-width:0; color:var(--ink); font:525 15px var(--body); font-variant-numeric:tabular-nums; border-radius:4px; background:transparent; border:1px solid transparent; padding:10px 6px; }
 .proof-values input:is(:hover,:focus),.proof-live input:is(:hover,:focus) { background:var(--input); border-color:var(--control-edge); }
-.proof-values input[aria-invalid=true] { border-color:#972c1f; }
+.proof-values input[aria-invalid=true] { border-color:var(--error); }
 .proof-details>.text-link { margin-top:20px; }
 .proof-review .panel-head:not(.viewer-head) { padding:22px 24px 14px; flex-wrap:wrap; }
 .proof-review .panel-head:not(.viewer-head) h2 { font:530 clamp(26px,2.1vw,34px)/1.1 'Archive serif',serif; letter-spacing:-.04em; }
@@ -70,7 +52,7 @@
 .proof-review .panel-body details { max-width:100%; min-width:0; font-size:14px; }
 .proof-review .panel-body summary { padding:8px 0; cursor:pointer; }
 .proof-review .proof-live { gap:0; }
-.proof-quote { border-left:2px solid var(--accent); padding:12px 15px; background:#e7dcd1; font-size:14px; line-height:1.5; }
+.proof-quote { border-left:2px solid var(--accent); padding:12px 15px; background:var(--accent-soft); font-size:14px; line-height:1.5; }
 .proof-review .source-instructions { margin:0; }
 @media(min-width:961px) {
   .workspace[data-focus=true] .workspace-columns:has(.viewer-slot) { grid-template-columns:minmax(0,1.22fr) minmax(410px,1fr); gap:clamp(16px,1.6vw,32px); }
@@ -133,8 +115,8 @@
   .proof-tools .proof-list button[aria-pressed=true] .proof-index { display:block; }
 }
 
-.proof-review .viewer-stage:has(.saved-source-text) { background:#d0bcac; align-items:flex-start; }
-.proof-review .saved-source-text { background:#f9f6f1; padding:clamp(18px,3vw,48px); color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere; font:450 clamp(15px,1.28vw,20px)/1.72 var(--body); min-height:min(100%,24em); border-radius:2px; box-shadow:var(--shadow); }
+.proof-review .viewer-stage:has(.saved-source-text) { background:var(--artboard); align-items:flex-start; }
+.proof-review .saved-source-text { background:var(--sheet); padding:clamp(18px,3vw,48px); color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere; font:450 clamp(15px,1.28vw,20px)/1.72 var(--body); min-height:min(100%,24em); border-radius:2px; box-shadow:var(--shadow); }
 .saved-source-text mark { background:var(--selection); color:inherit; outline:1px solid var(--ochre); }
 .proof-review .proof-stage .button { min-height:44px; }
 .proof-review .proof-stage { display:grid; gap:17px; padding-bottom:20px; border-bottom:1px solid var(--line); }
@@ -147,8 +129,8 @@
 .proof-review .proof-live .stack-field { font-weight:500; }
 .proof-review .proof-live .editable-value .icon-button { position:static; width:38px; height:38px; }
 .proof-review .proof-live .editable-value small { font-size:13px; }
-.proof-review .proof-live input { background:#faf7f3; }
-.proof-review .proof-live .editable-value:focus-within input { background:#fffdfa; }
+.proof-review .proof-live input { background:var(--sheet); }
+.proof-review .proof-live .editable-value:focus-within input { background:var(--elevated); }
 .proof-review .proof-info { display:flex; flex-wrap:wrap; gap:8px; font:500 13px var(--mono); color:var(--muted); }
 .proof-review .proof-tasks { display:flex; flex-direction:column; gap:10px; }
 .proof-review .proof-tasks summary { font-weight:550; }

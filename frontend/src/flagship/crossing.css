@@ -1,0 +1,159 @@
+.crossing {
+  --dawn: 1;
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  min-height: 360px;
+  overflow: hidden;
+  background: #b18a51;
+  color: #192520;
+  font:
+    500 16px VSans,
+    Arial,
+    sans-serif;
+}
+.crossing.ascending {
+  --dawn: 0;
+  min-height: 0;
+  background: radial-gradient(ellipse at 48% 106%, #b78636, #30230d 62%, #080709);
+}
+.crossing canvas,
+.gate-links,
+.destination {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.crossing .terrain {
+  opacity: var(--dawn);
+  transform: translateY(calc((1 - var(--dawn)) * 8%));
+}
+.crossing .city {
+  z-index: 3;
+  background: #030303;
+  box-shadow:
+    0 0 0 1px #fce6ae83,
+    0 12px 65px #160c0282;
+}
+.gate-links,
+.crossing nav {
+  opacity: var(--arrival, var(--dawn));
+}
+.crossing.ascending nav {
+  opacity: 0;
+}
+.crossing nav {
+  position: absolute;
+  gap: clamp(12px, 2vw, 35px);
+  inset: 0 4% auto auto;
+  display: flex;
+  align-items: center;
+  height: clamp(68px, 6vw, 90px);
+}
+.crossing nav a,
+.destination,
+.destination small {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  gap: 8px;
+  color: inherit;
+}
+.crossing nav a {
+  min-height: 44px;
+}
+.destination {
+  width: 50%;
+  padding: 0 0 0 6.5%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-top: 23vh;
+  padding-top: 23dvh;
+  gap: clamp(10px, 1.4vh, 21px);
+}
+.destination + .destination {
+  left: 50%;
+  padding-left: 0;
+  padding-right: 6.5%;
+  align-items: flex-end;
+}
+.destination span {
+  font:
+    415 min(4.95vw, 9.4vh)/1.03 VSer,
+    Georgia,
+    serif;
+  letter-spacing: -0.064em;
+  font-variation-settings: 'opsz' 65;
+}
+.destination i {
+  font-weight: 375;
+}
+.destination small {
+  font-size: clamp(14px, 1.23vw, 23px);
+  letter-spacing: -0.028em;
+}
+.destination svg {
+  transition: transform 0.32s;
+}
+.destination:is(:hover, :focus-visible) svg {
+  transform: translate(3px, -3px);
+}
+.destination:focus-visible {
+  outline-offset: -6px;
+  outline: 3px solid #994327;
+}
+.crossing .film-replay {
+  position: absolute;
+  bottom: 2%;
+  left: calc(4% - 14px);
+  color: #fff8e9;
+  text-shadow: 0 1px 4px #151615;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 720px) {
+  .destination span {
+    font-size: 7.45vw;
+    line-height: 1.02;
+  }
+  .destination i {
+    display: block;
+  }
+  .destination small {
+    max-width: 37vw;
+    font-size: clamp(13px, 3.4vw, 18px);
+    line-height: 1.35;
+  }
+  .destination svg {
+    flex-shrink: 0;
+  }
+  .destination {
+    padding: 22dvh 1% 0 4%;
+  }
+  .destination + .destination {
+    padding-right: 4%;
+    text-align: right;
+  }
+  .crossing nav a {
+    font-size: 14px;
+  }
+}
+@media (max-height: 480px) {
+  .destination {
+    padding-top: 26dvh;
+  }
+  .destination span {
+    font-size: min(4.9vw, 9vh);
+  }
+  .destination i {
+    display: inline;
+  }
+  .destination small {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .destination svg {
+    transition: none;
+  }
+}

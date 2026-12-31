@@ -1,3 +1,5 @@
+import {alignOutline,headedNotes,instruction,refine} from './story'
+import { checkScene, scene } from './scene'
 import { liveService } from '../../services/workspace'
 import { languages, stepOf, styles } from './model'
 import type { Block,Brief, Deck, Passage, Picture, Plan, Resources, Section, Slide, Step } from './model'
@@ -24,8 +26,11 @@ export async function analyze(input:Input, {signal,consent,progress}:Job):Promis
     parts.push(...await liveService.presentation<Passage[]>('notes',{text},signal,consent))
   }
   if(parts.length>190 || parts.reduce((n,p)=>n+p.text.length,0)>140000)throw new Error('Reduce the combined source to 140,000 characters and 190 sections.')
+  const structured=source&&!file&&parts.length===1&&brief.language==='English'&&!/reorder|reverse order|custom outline|translate/i.test(brief.prompt)
+    ? headedNotes(parts[0].text,brief.count):undefined
+  if(structured)sections.push(...structured)
   const digests=new Map<string,Section>()
-  for(const [i,p] of parts.entries()){
+  if(!structured)for(const [i,p] of parts.entries()){
     progress('Understanding concepts · section '+(i+1)+' of '+parts.length)
     const section=digests.get(p.text)??await liveService.presentation<Section>('understand',p,signal,consent)
     digests.set(p.text,section)
@@ -34,16 +39,17 @@ export async function analyze(input:Input, {signal,consent,progress}:Job):Promis
   const plan={brief,sections}
   progress('Organizing topics and learning objectives')
   const steps=await liveService.presentation<Step[]>('outline',plan,signal,consent)
-  return {plan,steps}
+  return {plan,steps:structured&&steps.length===structured.length?alignOutline(brief,steps,sections):steps}
 }
 
 export async function writeSlide(plan:Plan,step:Step,job:Job,direction='',previous:string[]=[]){
   type Draft=Slide & {blocks?:Block[];visual?:Pick<Slide,'equation'|'rows'>}
   const sections=step.refs.map(i=>plan.sections[i])
   const draft=await liveService.presentation<Draft>('compose',{brief:plan.brief,sections,
-    step:{...stepOf(step),refs:sections.map((_,i)=>i)},direction,previous},job.signal,job.consent)
-  return {...draft,refs:step.refs,parts:draft.blocks?.map(b=>b.label)??draft.parts,details:draft.blocks?.map(b=>b.detail)??[],
-    equation:draft.visual?.equation??draft.equation,rows:draft.visual?.rows??draft.rows}
+    step:{...stepOf(step),refs:sections.map((_,i)=>i)},direction:direction||instruction(step,plan.brief),previous},job.signal,job.consent)
+  const slide={...draft,refs:step.refs,parts:draft.blocks?.map(b=>b.label)??draft.parts,details:draft.blocks?.map(b=>b.detail)??[],
+    equation:draft.visual?.equation??draft.equation,rows:draft.visual?.rows??draft.rows??[]}
+  return direction?slide:refine(slide,sections,plan.brief,previous)
 }
 
 export async function design(outline:Outline,file:File|undefined,videos:boolean,external:boolean,job:Job,
@@ -107,8 +113,23 @@ export async function design(outline:Outline,file:File|undefined,videos:boolean,
   progress('Checking coverage and designing pages')
   for(const [i,slide] of slides.entries()){
     if(slides.slice(0,i).some(s=>s.explanation===slide.explanation))slide.warning='Repeated explanation. Review before export.'
-    if(i>1&&slide.layout===slides[i-1].layout&&slide.parts.length>=2&&slide.layout==='Concept')slide.layout='Comparison'
+    if(!slide.explanation.trim())throw new Error('Missing explanation for '+slide.heading+'. Review the outline.')
   }
   await document.fonts.ready
-  return {output:brief.output,theme:styles[brief.style],slides,font:'',accent:''}
+  const deck:Deck={output:brief.output,theme:styles[brief.style],slides,font:'',accent:''}
+  for(const [index,slide] of slides.entries()){
+    const issue=checkScene(scene(deck,slide,index,sections))
+    if(!issue)continue
+    // Only change the composition when all of its content fits the alternate
+    // layout. Never discard a chart, resource, equation or photo to make it fit.
+    if(!slide.image&&!slide.rows.length&&!slide.equation&&!slide.video&&slide.parts.length){
+      const alternate:Slide={...slide,layout:slide.layout==='Concept'?'Comparison':'Concept'}
+      if(!checkScene(scene(deck,alternate,index,sections))){
+        slides[index]=alternate
+        continue
+      }
+    }
+    slide.warning=issue
+  }
+  return deck
 }

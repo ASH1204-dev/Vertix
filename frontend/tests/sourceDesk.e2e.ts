@@ -5,7 +5,7 @@ test('sample review connects evidence and edits without changing experience or c
   const calls:string[] = []
   page.on('request',request => { if (/\/api\/v1\/|supabase\.co/.test(request.url())) calls.push(request.url()) })
   await page.goto('/workspace/new')
-  const heading = page.getByRole('heading',{name:'Open a document'})
+  const heading = page.getByRole('heading',{name:'Make sense of any document.'})
   await expect(heading).toBeVisible()
   const theme = await page.locator('html').getAttribute('data-experience')
   const choose = (name:string) => page.getByRole('button',{name,exact:true})

@@ -43,11 +43,18 @@ export async function validateFile(file: File) {
 }
 
 
-export function validateReviewedAmounts(fields: Fields, report: ExtractionReport): ValidationIssue[] {
+export function validateReviewedAmounts(fields: Fields, report: Pick<ExtractionReport, 'kind' | 'data'>): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   if (!fields.vendor.trim()) issues.push({ field:'vendor', message:'Vendor is missing.' })
   if (report.kind === 'invoice' && !fields.invoiceId.trim()) issues.push({ field:'invoiceId', message:'Invoice ID is missing.' })
   if (!fields.total.trim()) issues.push({ field:'total', message:'Total is missing.' })
+  // OCR can merge adjacent columns into one field. Keep the literal value
+  // visible until the reviewer separates it from the next labelled column.
+  for (const field of ['invoiceId', 'vendor'] as const) {
+    if (/\S\s+(?:(?:invoice |due )?date|currency|subtotal|total)\s*:\s*\S/i.test(fields[field])) {
+      issues.push({ field, message:'This value includes another field. Check the original before accepting.' })
+    }
+  }
   const currency = report.data.currency
   const precision = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
     ? new Intl.NumberFormat('en', { style:'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2

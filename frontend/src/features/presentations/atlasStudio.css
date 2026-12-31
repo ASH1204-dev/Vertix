@@ -1,0 +1,103 @@
+.ps .ps-form{width:min(90%,1150px);padding:clamp(24px,4vh,54px) 0}
+.studio-heading,.deck-sample{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.studio-heading p{font-size:17px;color:var(--muted)}
+.ps .studio-heading h1{font:510 clamp(38px,4vw,60px)/1.06 var(--serif);letter-spacing:-.045em;margin-bottom:5px}
+.deck-sample{text-align:left;gap:15px;font-weight:650;font-size:15px;padding:9px 16px 9px 9px;border-radius:10px;border:var(--thin);background:var(--sheet)}
+.deck-sample img{width:86px;border-radius:4px;box-shadow:var(--shadow);transform:rotate(-4deg);transition:transform .22s ease-out}
+.deck-sample:hover img{transform:rotate(0)}
+.ps .deck-sample small{font-weight:450;margin-top:3px;font-size:13px}
+.ps .ps-form form{border:none;padding:0;margin:26px 0 0}
+.ps .ps-source{grid-template-columns:minmax(0,1.3fr) minmax(350px,1fr);gap:24px;align-items:start}
+.ps .ps-source>section{background:var(--sheet);padding:clamp(20px,2.1vw,32px);border-radius:16px;border:var(--thin);box-shadow:var(--shadow)}
+.ps .ps-source h2,.ps .ps-props h2{font:630 23px/1.25 var(--body);letter-spacing:-.034em;margin-bottom:18px}
+.ps .ps-source textarea{background-color:var(--paper);font-size:16px;line-height:1.55}
+.ps .ps-form .ps-source>section>textarea{height:clamp(148px,20vh,240px);padding:14px}
+.ps .ps-tabs button,.ps label,.ps .ps-output button,.ps .ps-optional summary{font-size:14px}
+.ps .ps-tabs button{min-height:35px}
+.ps .ps-optional{margin-top:18px}
+.ps .ps-optional summary{padding:15px 0 0;cursor:pointer}
+.ps .ps-material{margin-top:20px}
+.ps .ps-material .ps-drop{background:var(--paper);border-radius:9px}
+.ps .ps-material .ps-drop:has(input:focus-visible),.ps .ps-material .ps-drop:hover{border-color:var(--signal);background:var(--accent-soft)}
+.ps .ps-material label{min-height:69px}
+.ps .ps-source .ps-output button{background:var(--stone);border:1px solid transparent;padding:13px 4px;border-radius:10px}
+.ps .ps-source .ps-output button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--signal)}
+.format-art{display:block;position:relative;height:64px;width:110px;max-width:92%;background:#fdf9e6;margin:3px auto 10px;box-shadow:0 2px 6px #172f2b1f;overflow:hidden;border-radius:2px;transition:transform .23s ease-out}
+.ps-output button:hover .format-art{transform:translateY(-2px)}
+.format-art i{position:absolute;inset:0 0 0 53%;background:url(/alpine.jpg) center/cover}
+.format-art i+i{inset:22% 55% auto 7%;height:6%;background:#274137}
+.format-art i:last-child{inset:34% 70% auto 7%;background:#e47c48}
+.format-art.guide{width:49px}
+.format-art.guide i:first-child{inset:43% 8% 8%}
+.format-art.guide i:nth-child(2){right:14%}
+.format-art.guide i:last-child{right:48%}
+.ps .ps-submit{padding-top:20px;margin-top:24px;flex-wrap:wrap}
+.ps .ps-submit button{min-height:46px}
+.ps .ps-source small,.ps .ps-submit small{font-size:13px;line-height:1.45;color:var(--muted)}
+.ps .ps-plan li{padding:16px;background:var(--sheet);border:var(--thin);border-radius:10px}
+.ps .ps-plan li>*{min-width:0}
+.ps .ps-top .editor-library{margin-right:auto}
+.ps .ps-top,.ps .ps-rail,.ps .ps-props{background:var(--surface)}
+.ps .ps-bar{font-size:13px;color:var(--ink);padding:7px 22px}
+.ps .ps-toolbar button{width:38px;height:38px}
+.ps .ps-toolbar .ps-toggle{border-radius:7px}
+.ps .ps-toggle[aria-expanded=true]{background:var(--sheet);color:var(--cobalt)}
+.ps .ps-paper{box-shadow:0 6px 22px #1428201c}
+.ps .ps-notes summary{font-size:14px;cursor:pointer}
+.ps .ps-notes small{font-size:13px}
+.ps .ps-props .slide-context{margin:-10px 0 15px;color:var(--muted);font-size:14px}
+.ps .ps-props summary{cursor:pointer;padding:10px 0}
+.ps .ps-props .ps-return{display:none}
+.ps .ps-material label span{overflow-wrap:anywhere}
+.ps .ps-source button:focus-visible,.ps :focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+.ps .ps-tools .icon-button{height:40px;width:40px}
+.ps .ps-tools button{min-height:40px}
+.ps .ps-submit button:disabled{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.ps .ps-thumbs button{padding:6px 9px;border-radius:8px;margin:0 0 8px}
+.ps .ps-thumbs button[aria-current=true]{background:var(--accent-soft)}
+.ps .ps-thumbs button:hover{background:var(--stone)}
+.ps .ps-form [role=alert],.ps .ps-warning{color:var(--error)}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=reduced]) .ps-stage:not(.ps-show) .ps-paper{animation:paper-in .18s ease-out}
+ @keyframes paper-in{from{opacity:.7;transform:translateX(5px)}}
+}
+@media(max-width:960px){
+ .ps .ps-props .ps-return{display:flex;min-height:44px;font-size:15px}
+ .ps .ps-props{scroll-margin-top:8px}
+ .ps .ps-source{display:flex;flex-direction:column;gap:16px}
+ .ps .ps-source>section{width:100%;margin:0}
+ .ps .ps-top{flex-wrap:wrap}
+ .ps .ps-thumbs button{margin:0}
+ .ps .ps-toolbar button{height:44px;width:44px}
+ .ps .ps-tools{margin-left:auto}
+ .ps .ps-props:not([hidden]){border-top:var(--thin)}
+}
+@media(max-width:760px){
+ .studio-heading{display:block}
+ .deck-sample{margin-top:16px;padding:5px 10px;gap:10px;font-size:14px}
+ .deck-sample img{width:52px}
+ .ps .deck-sample small{display:inline;margin-left:10px}
+ .ps .ps-form{width:92%}
+ .ps .ps-source>section{padding:16px}
+ .ps .ps-source .ps-tabs{gap:14px}
+ .ps .ps-source .ps-tabs button,.ps .ps-source .ps-output button{font-size:13px}
+ .ps.ps-editor .ps-tools{width:100%;gap:6px}
+ .ps .ps-tools .button{min-height:44px}
+ .ps .ps-tools .icon-button{height:44px;width:44px}
+ .ps .ps-top .editor-library{margin:0}
+ .ps .ps-top{padding:8px 3%}
+ .ps .ps-top .light-switch{width:35px}
+ .ps .ps-tools{justify-content:center}
+ .ps .ps-plan li{padding:10px;grid-template-columns:24px minmax(0,1fr)}
+ .ps .ps-plan li>:nth-child(n+3){grid-column:2}
+ .ps .ps-submit{gap:10px}
+ .ps .ps-submit .button{padding:10px 12px;font-size:14px}
+}
+@media(max-width:410px){
+ .ps .ps-top .brand>span{display:none}
+ .ps .ps-top .brand svg{max-width:24px}
+ .ps.ps-editor .ps-top{gap:6px;justify-content:space-between}
+ .ps .ps-tools button.button{padding-inline:8px;font-size:13px}
+ .ps .deck-sample small{display:block;margin-left:0}
+ .ps .ps-form .studio-heading h1{font-size:clamp(30px,9.15vw,38px)}
+}

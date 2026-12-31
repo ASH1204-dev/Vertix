@@ -1,3 +1,4 @@
+import {validSeries} from './story'
 import { plain, citations, movieText, themes } from './model'
 import type { Deck, Section, Slide } from './model'
 
@@ -53,7 +54,7 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
   const rect=(x:number,y:number,w:number,h:number,color:string,kind:Shape['kind']='rect')=>items.push({kind,x,y,w,h,color})
   function label(value:string,x:number,y:number,w:number,h:number,max:number,field?:Field,color=ink,
       family='Arial',bold=false,url?:string) {
-    value=plain(value)
+    value=plain(value).replace(/\b([A-Z]{3} )([1-9]\d{4,})\b/g,(_,code,amount)=>code+readable(amount))
     if(!value.trim()) return
     let size=max
     let lines:string[]=[]
@@ -83,7 +84,7 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
   const part=(i:number,x:number,y:number,w:number,h:number,max=34,c=ink)=>label(s.parts[i]||'',x,y,w,h,max,`part${i}`,c,font,font==='Arial')
   const detail=(i:number,x:number,y:number,w:number,h:number,max=26,c=ink)=>label(s.details[i]||'',x,y,w,h,max,`detail${i}`,c)
   const title=(x:number,y:number,w:number,h:number,max=64,c=ink)=>label(s.heading,x,y,w,h,max,'heading',c,font,font==='Arial')
-  const body=(x:number,y:number,w:number,h:number,max=30,c=ink)=>label(s.explanation,x,y,w,h,max,'explanation',c)
+  const body=(x:number,y:number,w:number,h:number,max=30,c=ink)=>label(s.layout==='Chart'?readable(s.explanation):s.explanation,x,y,w,h,max,'explanation',c)
   const small=(v:string,x:number,y:number,w:number,c=accent)=>label(v,x,y,w,27,18,undefined,c,'Arial',true)
   const ordinal=(i:number)=>String(i+1).padStart(2,'0')
   function branch(x:number,y:number,w:number,n:number){
@@ -148,18 +149,22 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
       detail(i,450,top+10,757,step-20,27)
     }
   }
+  function readable(value:string){
+    return value.replace(/\b(\d{5,})(?=\b)/g,number=>number.replace(/\B(?=(\d{3})+(?!\d))/g,','))
+  }
   function chart(y:number){
-    const max=Math.max(1,...s.rows.map(r=>Number(r[1])))
+    const max=Math.max(...s.rows.map(r=>Number(r[1])))||1
+    const showBars=s.layout==='Chart'&&validSeries(s.rows)
     const gap=Math.min(95,346/s.rows.length)
     s.rows.forEach(([name,n,unit],i)=>{
       const top=y+gap*i
       rule(480,top,730)
       label(name,480,top+11,195,gap-16,25)
-      if(s.layout==='Chart'){
+      if(showBars){
         rect(690,top+14,335,23,soft)
         if(Number(n)>0)rect(690,top+14,335*Number(n)/max,23,Number(n)===max?accent:secondary)
       }
-      label(n+unit,1046,top+9,168,gap-16,26,undefined,accent,'Arial',true)
+      label(readable(n)+unit,1046,top+9,168,gap-16,26,undefined,accent,'Arial',true)
     })
   }
   const keywords=s.heading+' '+s.explanation
@@ -168,9 +173,10 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
   const plot=(grouping||classification)&&(cover||s.layout==='Split'||s.layout==='Concept')
   const image=!!s.image && (cover||['Feature','Split'].includes(s.layout))
   const identity=[s.edited?'Edited':s.provenance==='Source excerpt'?'Source excerpt':s.provenance==='Source summary'?'Source summary':'AI explanation',source].filter(Boolean).join('   /   ')
-  const top=isGuide?'Chapter '+folio+'     /     '+identity:identity
+  const top=deck.synthetic?'Synthetic example':isGuide?'Chapter '+folio+'     /     '+identity:identity
   const band=cover&&!image
   if(band)rect(0,0,1280,610,ink)
+  // Strong headers and numbers should survive substitution in PowerPoint.
   const fore=band?background:ink
   small(top,64,28,978,band?background:accent)
   small(folio+'   /   '+ordinal(deck.slides.length-1),1112,28,124,fore)
@@ -183,6 +189,24 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
         rect(685,86,530,471,background)
         scatter(729,132,440,390,grouping)
       }
+    }else if(!deck.synthetic&&deck.slides.length>=3&&deck.slides.length<=6&&!isGuide){
+      const agenda=deck.slides.slice(1)
+      const gap=404/agenda.length
+      const light=ink==='#F0F7FF'||ink==='#FFFAF2'
+      const tint=light?'#D2E1EE':soft
+      rect(824,74,456,536,tint)
+      rect(824,74,6,536,accent)
+      // A real deck index alongside the opening statement, not stock artwork.
+      title(61,113,708,246,88,fore)
+      body(65,393,682,176,31,fore)
+      const railInk=light?background:ink
+      small('IN THIS DECK',870,100,338,railInk)
+      agenda.forEach((slide,j)=>{
+        const y=152+j*gap
+        rule(869,y,346,railInk)
+        label(ordinal(j+1),870,y+18,44,34,22,undefined,railInk,'Arial',true)
+        label(slide.heading,925,y+13,289,gap-23,31,undefined,railInk,font)
+      })
     }else{
       title(62,105,1154,215,90,fore)
       body(67,344,1060,132,34,fore)
@@ -219,7 +243,7 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
       detail(i,577,y+45,630,gap-58,26)
       if(i<count-1)rule(497,y+gap-9,706)
     })
-  }else if(s.layout==='Mind map'&&count>=2){
+  }else if(!isGuide&&s.layout==='Mind map'&&count>=2){
     title(64,76,1148,114,57)
     rect(64,235,440,297,ink)
     body(93,262,385,240,29,background)
@@ -233,9 +257,10 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
       part(i,606,y,594,39,29,accent)
       detail(i,606,y+40,600,gap-46,23)
     }
-  }else if(s.layout==='Summary'&&count){
-    title(64,81,454,198,63)
-    body(65,313,420,251,31)
+  }else if(!isGuide&&s.layout==='Summary'&&count){
+    rect(0,70,507,524,ink)
+    title(53,110,405,172,63,background)
+    body(54,309,397,240,31,background)
     const gap=502/count
     for(let i=0;i<count;i++){
       const y=92+gap*i
@@ -247,6 +272,14 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
     title(64,78,1150,155)
     body(64,260,1102,141,33)
     label(s.video.title,66,436,1120,132,38,undefined,accent,font,false,s.video.url)
+  }else if(isGuide&&count&&s.layout!=='Process'&&s.layout!=='Timeline'){
+    title(62,82,1150,105,64)
+    body(65,198,1124,96,31)
+    if(count===1){
+      rect(64,328,1150,252,soft)
+      part(0,96,370,336,151,41,accent)
+      detail(0,481,370,686,155,31)
+    }else table(326,274)
   }else if(count){
     title(64,78,1150,103,59)
     body(65,191,1128,98,31)
@@ -281,14 +314,14 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
       small('Study notes',64,661,640)
       table(716,380)
     }else{
-      small('Why it matters',65,674,565)
+      small('Study notes',65,674,565)
       const text=s.notes||evidence[0]?.quote||s.objective||s.explanation
-      label(text,66,732,1115,260,35,'notes',ink,font)
+      label(text,66,732,1115,244,36,'notes',ink,font)
       const quote=evidence.find(e=>/[.!?。！？]$/.test(e.quote)&&!/^\p{Ll}/u.test(e.quote)
         && ![s.explanation,text,...s.details].some(t=>t.includes(e.quote)))
       if(quote){
         label('Source   /   '+quote.quote,66,1012,1110,94,24)
-      }else if(s.objective&&s.objective!==text){
+      }else if(s.objective&&s.objective!==text&&!s.objective.endsWith('using this section only.')){
         label('Learning goal   /   '+s.objective,66,1012,1110,94,24)
       }
     }
@@ -307,8 +340,13 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
     const watch=items.find(item=>item.kind==='label'&&item.lines[0]==='Watch on YouTube')
     if(watch?.kind==='label')watch.url=s.video.url
   }else if(!credit){
-    const detailText=(!isGuide&&s.evidence.find(e=>e.quote!==s.explanation)?.quote)||(isGuide?deck.slides[0].heading:s.subject)||''
-    if(detailText&&detailText!==s.heading)label(detailText,65,foot+19,1144,53,19,undefined,ink)
+    const context=deck.slides[0].heading
+    const next=deck.slides[index+1]
+    if(!deck.synthetic){
+      if(index>0)label(context,65,foot+19,527,53,19,undefined,ink)
+      if(next) label('Next    /    '+next.heading,630,foot+19,580,53,19,undefined,accent)
+      else small('END    /    '+folio,1062,foot+17,153)
+    }
   }
   if(credit)label(credit,s.video?930:65,foot+12,s.video?285:1120,63,17,undefined,accent,'Arial',false,s.image?.url)
   return {items,background,height}

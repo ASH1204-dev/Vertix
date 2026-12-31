@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test'
 
 test('one wordmark expands, separates into nineteen outline rows, reverses and docks', async ({page})=>{
-  await page.goto('/')
+  await page.goto('/archive/entrance')
   const mark=page.locator('.vx-mark')
   const rows=page.locator('.vx-lines path[visibility=visible]')
   await expect(mark).toBeVisible()
@@ -37,7 +37,7 @@ test('one wordmark expands, separates into nineteen outline rows, reverses and d
 })
 
 test('keyboard entry, reversible focus and hover, takeover and browser Back', async ({page})=>{
-  await page.goto('/')
+  await page.goto('/archive/entrance')
   await page.getByRole('button',{name:/Enter Vertix/}).press('Enter')
   const story=page.getByRole('link',{name:'Presentation Studio'}),desk=page.getByRole('link',{name:'Document Extraction'})
   await expect(story).toBeFocused()
@@ -62,7 +62,7 @@ test('keyboard entry, reversible focus and hover, takeover and browser Back', as
 
 test('reduced motion, direct sample links and independent appearance control',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.goto('/')
+  await page.goto('/archive/entrance')
   await expect(page.locator('.vx-skip')).toBeHidden()
   await expect(page.locator('[data-playing=true]')).toHaveCount(0)
   await page.getByRole('button',{name:'Switch to Bauhaus Studio'}).click()
@@ -80,7 +80,7 @@ test.describe('touch navigation',()=>{
   test.use({hasTouch:true})
   for(const width of [320,390,430])test('first viewport at '+width,async({page})=>{
     await page.setViewportSize({width,height:width===320?568:844})
-    await page.goto('/')
+    await page.goto('/archive/entrance')
     await page.locator('.vx-skip').tap()
     for(const selector of ['.vx-story h2','.vx-desk h2','.vx-nav a[href="/workspace"]'])
       await expect(page.locator(selector)).toBeInViewport({ratio:.99})

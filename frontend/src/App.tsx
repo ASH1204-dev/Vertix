@@ -1,10 +1,15 @@
-import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useLayoutEffect, useEffect, useSyncExternalStore } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { PreferencesProvider } from './hooks/Preferences'
 import { IntakeProvider } from './hooks/Intake'
 import { Toasts } from './components/Motion'
 import { onlineGeneration, onlineMode, subscribeOnline } from './services/onlineSession'
 
+import { readLight, setLight } from './components/LightSwitch'
+
+import { Signature } from './flagship/Signature'
+const Crossing = lazy(()=>import('./flagship/Crossing'))
+const Home = lazy(() => import('./pages/Home'))
 const Landing = lazy(() => import('./pages/Landing'))
 const Gateway = lazy(() => import('./features/gateway/Gateway'))
 const Workspace = lazy(() => import('./pages/Workspace'))
@@ -22,11 +27,22 @@ function RouteScroll() {
 }
 
 function AppRoutes() {
-  const { hash } = useLocation()
-  return <Suspense fallback={<p className="route-loading" role="status">Opening Vertix…</p>}>
+  const { pathname, hash } = useLocation()
+  const archiveAnchor = hash === '#example' || hash === '#main'
+  const archived = pathname.startsWith('/archive') || (pathname === '/' && archiveAnchor)
+  useLayoutEffect(() => {
+    if (!archived) return setLight(readLight())
+    let theme = 'sakura'
+    try { if (localStorage.getItem('vertix-experience') === 'bauhaus') theme = 'bauhaus' } catch { /* No storage */ }
+    document.documentElement.dataset.experience = theme
+    return () => setLight(readLight())
+  }, [archived])
+  return <><Signature/><Suspense fallback={<p className="route-loading" role="status">Opening Vertix…</p>}>
     <RouteScroll />
     <Routes>
-      <Route path="/" element={hash ? <Landing /> : <Suspense fallback={<div style={{background:'black',height:'100svh'}}/>}><Gateway/></Suspense>} />
+      <Route path="/" element={archiveAnchor ? <Landing /> : <Crossing />}/>
+      <Route path="/atlas" element={<Home />} />
+      <Route path="/archive/entrance" element={<Gateway />} />
       <Route path="/archive" element={<Landing />} />
       <Route path="/workspace/*" element={<Workspace />} />
       <Route path="/presentations" element={<PresentationStudio />} />
@@ -35,7 +51,7 @@ function AppRoutes() {
       <Route path="/reset-password" element={<Auth mode="reset" />} />
       <Route path="*" element={<div className="route-loading"><h1>Page unavailable</h1><Link to="/" className="text-link">Return to Vertix</Link></div>} />
     </Routes>
-  </Suspense>
+  </Suspense></>
 }
 
 export function App() {

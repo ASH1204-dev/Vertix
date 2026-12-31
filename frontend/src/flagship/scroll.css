@@ -1,0 +1,155 @@
+/* The track is real document space. The sticky page releases onto its own last frame. */
+[data-runway] {
+  --distance: clamp(1190px, 171svh, 2010px);
+  position: relative;
+  overflow-anchor: none;
+}
+[data-runway='ascent'] {
+  --distance: clamp(1420px, 212svh, 2450px);
+}
+[data-runway='breakaway'] {
+  --distance: clamp(1145px, 163svh, 1920px);
+}
+[data-runway]::after {
+  content: '';
+  display: block;
+  height: var(--distance);
+}
+[data-runway] > :first-child {
+  position: sticky;
+  top: 0;
+}
+[data-runway] .city {
+  pointer-events: none;
+}
+[data-runway] > .ps.launch {
+  position: sticky;
+  top: 0;
+  min-height: 100dvh;
+}
+.workspace[data-focus] .workspace-content:has(.press-stage) {
+  container-type: normal;
+}
+@media (min-width: 1000px) {
+  html[data-film='focus'] .scroll-instruction {
+    left: auto;
+    right: 3%;
+    transform: none;
+  }
+}
+@media (min-aspect-ratio: 3/2) {
+  html[data-film='breakaway'] .scroll-instruction {
+    top: max(15px, 3.2svh);
+    bottom: auto;
+  }
+}
+html[data-film='breakaway'] .studio-heading .deck-sample {
+  pointer-events: none;
+}
+[data-runway] > .press-pin .press-stage {
+  height: 100dvh;
+}
+.press-pin {
+  position: relative;
+}
+.press-pin :is(.scroll-instruction, .film-skip) {
+  position: absolute;
+}
+html[data-reel]:not([data-film]) #signature {
+  top: calc(var(--journey-offset) + clamp(34px, 3vw, 45px));
+}
+html[data-reel='focus']:not([data-film]) .workspace .atlas-head {
+  top: var(--journey-offset);
+}
+html[data-film] #signature span {
+  animation-play-state: paused;
+}
+html[data-film='ascent'] #signature {
+  pointer-events: none;
+}
+html[data-film='ascent'] .film-skip {
+  background: #141415b8;
+  color: #ffedc2;
+  border-color: #dab57470;
+}
+html[data-reel] .film-skip {
+  z-index: 85;
+}
+.scroll-instruction {
+  position: fixed;
+  pointer-events: none;
+  z-index: 81;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(4.4dvh, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  color: #f7ead0;
+  text-transform: uppercase;
+  letter-spacing: 0.125em;
+  font:
+    500 clamp(10px, 0.74vw, 13px)/1.2 VMono,
+    monospace;
+  padding: 12px 15px;
+  background: #111512d9;
+  border: 1px solid #f6d5934f;
+  border-radius: 2px;
+}
+.scroll-instruction svg {
+  color: #fabf57;
+}
+.scroll-instruction span {
+  position: relative;
+  width: clamp(44px, 5vw, 84px);
+  height: 2px;
+  background: #ffefc638;
+}
+.scroll-instruction i {
+  position: absolute;
+  inset: 0;
+  background: #f7c15c;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[data-runway='focus'] .scroll-instruction {
+  background: #122d28e8;
+}
+[data-runway='breakaway'] .scroll-instruction {
+  background: #0d2829e8;
+}
+:is([data-runway='breakaway'], [data-runway='focus']) .scroll-instruction i {
+  background: #ff8564;
+}
+:is([data-runway='breakaway'], [data-runway='focus']) .scroll-instruction svg {
+  color: #ff9469;
+}
+html[data-film='focus'] .press-stage .impressions .leaf {
+  will-change: transform, opacity;
+}
+html[data-film='focus'] .press-stage .impressions .leaf:before {
+  mix-blend-mode: normal;
+  opacity: 0.066;
+}
+html[data-film='focus'] .press-stage:before {
+  opacity: 0.04;
+}
+html[data-film] .crossing .city {
+  will-change: transform;
+}
+html[data-film] :is(.race, .press-stage, .city) {
+  touch-action: pan-y pinch-zoom;
+}
+html[data-film='breakaway'] .race {
+  pointer-events: none;
+}
+html:not([data-film]) .race {
+  visibility: hidden;
+}
+@media (max-width: 620px) {
+  .scroll-instruction {
+    bottom: max(3dvh, env(safe-area-inset-bottom, 16px));
+    padding: 10px 13px;
+  }
+}
