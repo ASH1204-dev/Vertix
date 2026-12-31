@@ -25,6 +25,7 @@ from .drafts import DraftPage, DraftSummary, ExpectedRevision, NewDraft, RenameD
 from .config import API, ORIGINS, ROOT, Settings
 from .errors import VertixError
 from .groq import GROQ_ORIGIN, Groq
+from .guest import PREFIX, SESSION, GuestSessions, active_guest
 from .jobs import CONSENT_VERSION, Worker
 from .ollama import Ollama
 from .presentation_api import Studio, router as presentation_router
@@ -87,12 +88,23 @@ class WorkspaceRequests:
             return await reject('The request exceeds the workspace size limit.', 413)
 
         received = 0
+        body_limit = self.max_body
+        guest_upload_deadline = None
 
         async def capped_receive():
-            nonlocal received
-            message = await receive()
+            nonlocal received, guest_upload_deadline
+            if guest_upload_deadline is None:
+                message = await receive()
+            else:
+                try:
+                    async with asyncio.timeout_at(guest_upload_deadline):
+                        message = await receive()
+                except TimeoutError:
+                    raise HTTPException(408, 'The upload timed out. Try again.') from None
+            if not message.get('more_body'):
+                guest_upload_deadline = None
             received += len(message.get('body', b''))
-            if received > self.max_body:
+            if received > body_limit:
                 raise HTTPException(413, 'The request exceeds the workspace size limit.')
             return message
 
@@ -100,10 +112,29 @@ class WorkspaceRequests:
             public_health = scope['path'] == API + '/health' and scope['method'] == 'GET'
             preflight = scope['method'] == 'OPTIONS' and origin in self.origins and headers.get('access-control-request-method')
             if self.online and not public_health and not preflight:
+                guests = scope['app'].state.guests
+                if guests and scope['path'] == SESSION and scope['method'] == 'POST':
+                    if origin not in self.origins or 'authorization' in headers:
+                        return await reject('Open a guest session from the creation page.', 403)
+                    if headers.get('content-type', '').partition(';')[0].strip().lower() != 'application/json':
+                        return await reject('A JSON request is required.', 415)
+                    body_limit = 512
+                    guest_upload_deadline = asyncio.get_running_loop().time() + 10
+                    return await self.app(scope, capped_receive, protected_send)
                 scheme, _, token = headers.get('authorization', '').partition(' ')
                 if scheme.lower() != 'bearer' or not token or len(token) > 8192:
                     return await reject('Sign in before using the online workspace.', 401)
                 try:
+                    if token.startswith(PREFIX):
+                        if not guests:
+                            return await reject('Guest access is unavailable.', 401)
+                        if origin not in self.origins:
+                            return await reject('Use the guest session from the creation page.', 403)
+                        if scope['path'] not in (API + '/documents', API + '/presentations/pdf'):
+                            body_limit = min(self.max_body, 640 * 1024)
+                        guest_upload_deadline = asyncio.get_running_loop().time() + 45
+                        async with guests.access(scope, token):
+                            return await self.app(scope, capped_receive, protected_send)
                     owner, _ = await scope['app'].state.hosted_auth.user(token)
                 except VertixError as error:
                     return await reject(str(error), error.status)
@@ -118,6 +149,9 @@ class WorkspaceRequests:
 
 def services(request: Request):
     state = request.app.state
+    if guest := request.scope.get('vertix.guest'):
+        return SimpleNamespace(store=guest.store, settings=state.settings,
+                               provider=state.provider, parser=state.parser, worker=guest.worker, cloud=None)
     owner = request.scope.get('vertix.owner')
     if owner is not None:
         return SimpleNamespace(store=state.hosted.account(owner), settings=state.settings,
@@ -461,7 +495,7 @@ def create_app(config: Settings | None = None, ollama_transport=None, cloud_tran
         state.studio = Studio(settings)
         if state.parser.scratch.is_dir():
             for folder in state.parser.scratch.iterdir():
-                if not folder.name.startswith(('intake-', 'online-') if online else ('intake-',)):
+                if not folder.name.startswith(('intake-', 'online-', 'guest-') if online else ('intake-',)):
                     continue
                 if folder.is_dir() and not folder.is_symlink():
                     shutil.rmtree(folder, ignore_errors=True)
@@ -493,11 +527,21 @@ def create_app(config: Settings | None = None, ollama_transport=None, cloud_tran
                     raise RuntimeError(f'Hosted PostgreSQL is unavailable. Check the runtime role, TLS, and migration ({type(error).__name__}).') from None
 
                 async def reserve(tokens):
+                    visit = active_guest.get()
+                    if visit:
+                        visit.check_budget(tokens)
                     await asyncio.to_thread(state.hosted.reserve_inference, tokens)
+                    if visit:
+                        visit.usage['requests'] += 1
+                        visit.usage['tokens'] += tokens
 
                 state.provider = Groq(settings, groq_client, reserve)
                 state.worker = Worker(None, state.parser, state.provider, settings)
-                task = asyncio.create_task(state.worker.run_hosted(state.hosted))
+                state.guests = GuestSessions(state) if settings.guest_enabled else None
+                if state.guests:
+                    await stack.enter_async_context(state.guests.lifespan())
+                # Never attempt to claim or recover production jobs in a shared preview.
+                task = None if settings.preview_mode else asyncio.create_task(state.worker.run_hosted(state.hosted))
             else:
                 state.store = Store(settings.data_dir)
                 state.store.initialize()
@@ -511,13 +555,27 @@ def create_app(config: Settings | None = None, ollama_transport=None, cloud_tran
             try:
                 yield
             finally:
-                task.cancel()
-                with suppress(asyncio.CancelledError):
-                    await task
+                if task:
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
 
     application = FastAPI(title='Vertix Processing API', version='1.0.0', lifespan=lifespan,
                           docs_url=None, redoc_url=None, openapi_url=None if online else '/openapi.json')
     application.include_router(router)
+    if online and settings.guest_enabled:
+        @application.post(SESSION)
+        async def issue_session(request: Request, payload: dict):
+            if payload:
+                raise VertixError('Use an empty session request.')
+            return await request.app.state.guests.issue(request.client.host if request.client else None)
+
+        @application.delete(SESSION, status_code=204)
+        async def close_session(request: Request) -> Response:
+            if 'vertix.guest' not in request.scope:
+                raise VertixError('A guest session is required.', 403)
+            request.app.state.guests.revoke(request.headers['authorization'].partition(' ')[2])
+            return Response(status_code=204)
     origins = [settings.frontend_origin] if online else list(ORIGINS)
     application.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=['GET', 'POST', 'DELETE'],
                                allow_headers=['Authorization', 'Content-Type', 'X-Vertix-AI-Consent'])

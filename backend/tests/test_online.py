@@ -146,7 +146,8 @@ def hosted(tmp_path):
 
     def client(**overrides):
         # Functional tests exercise mode behavior without waiting for real quota windows.
-        configured = config.model_copy(update={'minute_inference_tokens': 100_000, **overrides})
+        configured = config.model_copy(update={'minute_inference_tokens': 100_000,
+                                               'minute_inference_requests': 20, **overrides})
         app = create_app(configured, cloud_transport=httpx.MockTransport(auth), groq_transport=httpx.MockTransport(groq),
                          storage_transport=httpx.MockTransport(storage), hosted_connection_options={'sslmode': 'disable'})
         return TestClient(app, base_url='https://vertix-api.example')
@@ -162,6 +163,131 @@ def wait_for_job(client, job_id, identity):
             return result
         sleep(.1)
     pytest.fail('Hosted job did not complete.')
+
+
+def guest(api):
+    response = api.post(API + '/guest/session', headers={'Origin': FRONTEND}, json={}).raise_for_status()
+    assert response.headers['cache-control'] == 'no-store'
+    assert response.json()['expiresIn'] == 1800
+    return {'Origin': FRONTEND, 'Authorization': 'Bearer ' + response.json()['token']}
+
+
+def test_guest_is_opt_in_and_temporary(tmp_path, monkeypatch):
+    # Exercise the preview without any database, Auth, Storage or AI network access.
+    from types import SimpleNamespace
+
+    class NoWorkspaces:
+        def __init__(self, *args):
+            self.pool = SimpleNamespace(open=lambda: None, close=lambda: None)
+
+        def verify(self):
+            pass
+
+    monkeypatch.setattr('vertix.hosted.HostedDatabase', NoWorkspaces)
+    def preview(enabled):
+        settings = online_settings(tmp_path, preview_mode=True, guest_enabled=enabled)
+        offline = httpx.MockTransport(lambda request: pytest.fail('Unexpected external request.'))
+        return TestClient(create_app(settings, cloud_transport=offline, groq_transport=offline, storage_transport=offline),
+                          base_url='https://vertix-api.example')
+
+    endpoint = API + '/guest/session'
+    origin = {'Origin': FRONTEND}
+    with preview(False) as api:
+        assert api.post(endpoint, headers=origin, json={}).status_code == 401
+    with preview(True) as api:
+        assert api.post(endpoint, json={}).status_code == 403
+        assert api.post(endpoint, headers={'Origin': 'https://other.example'}, json={}).status_code == 403
+        assert api.post(endpoint, headers=origin, content='{}').status_code == 415
+        assert api.post(endpoint, headers=origin, json={'large': 'a'*520}).status_code == 413
+        first, second = guest(api), guest(api)
+        assert first != second
+        assert api.get(API + '/documents', headers={'Authorization': first['Authorization']}).status_code == 403
+        assert api.get(API + '/drafts', headers=first).status_code == 403
+        assert api.get(API + '/storage', headers=first).status_code == 403
+        for i in range(3):
+            result = api.post(API + '/documents/text', headers=first, json={'text': DOC + str(i)})
+            assert result.status_code == 201
+        assert api.post(API + '/documents/text', headers=first, json={'text': DOC}).status_code == 429
+        assert len(api.get(API + '/documents?limit=2', headers=first).json()['items']) == 2
+        assert api.get(API + '/documents', headers=second).json()['items'] == []
+        assert api.post(API + '/presentations/notes', headers=first, json={'text': DOC}).status_code == 403
+        assert api.post(API + '/presentations/notes', headers=first | CONSENT, json={'text': DOC}).status_code == 200
+        assert api.post(API + '/documents', headers=second,
+                        files={'document': ('large.png', b'0' * (3 * 1024 * 1024 + 1), 'image/png')}).status_code == 413
+        assert api.delete(endpoint, headers=first).status_code == 204
+        assert api.get(API + '/documents', headers=first).status_code == 401
+        sessions = api.app.state.guests
+        sessions.visits[second['Authorization'].split()[1]].expires = 0
+        api.portal.call(sessions.sweep)
+        assert not sessions.visits
+        assert api.get(API + '/documents', headers=second).status_code == 401
+    assert not list(sessions.directory.glob('guest-*'))
+
+
+def test_guest_isolation_and_preview_processing(hosted, monkeypatch):
+    client, objects, inferences, _ = hosted
+    owner = {'Authorization': 'Bearer owner-one'}
+    workers = []
+
+    async def observe_worker(*args):
+        workers.append('started')
+
+    monkeypatch.setattr('vertix.jobs.Worker.run_hosted', observe_worker)
+    with client(guest_enabled=True, preview_mode=True) as api:
+        first, second = guest(api), guest(api)
+        source = api.post(API + '/documents/text', headers=first, json={'text': DOC}).raise_for_status().json()['id']
+        path = API + '/documents/' + source
+        assert api.get(path + '/source', headers=first).text == DOC
+        assert api.get(path + '/source', headers=second).status_code == 404
+        assert api.get(path + '/source', headers=owner).status_code == 404
+        assert api.post(path + '/process', headers=first).status_code == 403
+        task = api.post(path + '/process', headers=first | CONSENT).raise_for_status().json()['jobId']
+        assert api.get(API + '/jobs/' + task, headers=second).status_code == 404
+        assert wait_for_job(api, task, first)['status'] == 'completed'
+        assert api.get(path + '/export.json', headers=first).status_code == 200
+        task = api.post(path + '/transform/invoice', headers=first | CONSENT).raise_for_status().json()['jobId']
+        draft = API + '/drafts/' + wait_for_job(api, task, first)['result']['draftId']
+        assert api.get(draft, headers=second).status_code == 404
+        assert api.get(draft, headers=first).json()['target'] == 'invoice'
+        edited = api.post(draft + '/rename', headers=first, json={'revision': 1, 'name': 'Revised sample'})
+        assert edited.raise_for_status().json()['revision'] == 2
+        assert api.post(draft + '/export/pdf', headers=first, json={'revision': 2}).content.startswith(b'%PDF')
+        assert not objects and inferences
+        visit = api.app.state.guests.visits[first['Authorization'].split()[1]]
+        assert visit.usage['requests'] == len(inferences) and visit.usage['tokens'] > 0
+        sensitive = api.post(API + '/documents/text', headers=first, json={'text': 'Contact: sample@example.invalid'}).json()['id']
+        task = api.post(API + f'/documents/{sensitive}/process', headers=first | CONSENT).json()['jobId']
+        assert 'sensitive information' in wait_for_job(api, task, first)['error']
+        private = api.post(API + '/documents/text', headers=owner, json={'text': DOC}).raise_for_status().json()['id']
+        assert private != source and len(objects) == 1
+        assert api.get(API + '/documents/' + private, headers=first).status_code == 404
+        assert api.delete(API + '/documents/' + private, headers=first).status_code == 404
+        assert api.get(API + '/documents/' + private, headers=owner).status_code == 200
+        assert not workers
+
+
+def test_guest_ocr_review_and_budget(hosted):
+    if not Settings(_env_file=None).tesseract():
+        pytest.skip('Tesseract is required to test guest OCR.')
+    client, objects, inferences, _ = hosted
+    with client(guest_enabled=True, preview_mode=True) as api:
+        identity = guest(api) | CONSENT
+        image = raster(RECEIPT)
+        doc = api.post(API + '/documents', headers=identity,
+                       files={'document': ('receipt.png', image, 'image/png')}).raise_for_status().json()['id']
+        path = API + '/documents/' + doc
+        assert api.get(path + '/source', headers=identity).content == image
+        job = api.post(path + '/process', headers=identity).raise_for_status().json()['jobId']
+        assert wait_for_job(api, job, identity)['status'] == 'completed'
+        report = api.get(path + '/report', headers=identity).raise_for_status().json()
+        assert report['pages'][0]['source'] == 'ocr' and report['data']['total'] == '25.20'
+        assert api.post(path + '/reviews', headers=identity, json={
+            'decision': 'Accepted', 'notes': 'Synthetic review', 'fields': report['fields']}).status_code == 204
+        assert api.get(path + '/export.csv', headers=identity).status_code == 200
+        assert not objects and inferences
+        visit = api.app.state.guests.visits[identity['Authorization'].split()[1]]
+        with pytest.raises(VertixError, match='AI budget'):
+            visit.check_budget(85_001)
 
 
 def test_hosted_owner_access_revision_conflicts_and_restart(hosted):

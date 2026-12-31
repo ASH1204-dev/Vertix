@@ -51,6 +51,8 @@ class Settings(BaseSettings):
                            pattern=r'^[a-zA-Z0-9._/-]{1,100}$')
     groq_completion_tokens: int = Field(default=1500, ge=512, le=2048)
     online_processing_enabled: bool = False
+    guest_enabled: bool = False
+    preview_mode: bool = False
     frontend_origin: str | None = None
     public_host: str | None = None
     hosted_database_url: SecretStr | None = None

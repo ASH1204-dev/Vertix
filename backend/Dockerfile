@@ -15,4 +15,4 @@ COPY vertix ./vertix
 
 USER vertix
 EXPOSE 10000
-CMD ["sh", "-c", "exec uvicorn vertix.app:app --host 0.0.0.0 --port \"${PORT:-10000}\" --workers 1 --no-proxy-headers --no-access-log --limit-concurrency 8 --timeout-graceful-shutdown 10"]
+CMD ["python", "-m", "vertix.serve"]

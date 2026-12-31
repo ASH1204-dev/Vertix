@@ -115,8 +115,8 @@ class Worker:
                 else:
                     async with store.source_path(document_id) as path:
                         pages = await self.parser.extract(path, job['mime'], progress)
-                if hosted_store:
-                    if job['consent_version'] != CONSENT_VERSION:
+                if self.settings.mode == 'online':
+                    if hosted_store and job['consent_version'] != CONSENT_VERSION:
                         raise VertixError('Confirm external AI processing before submitting this source.', 403)
                     assert_non_sensitive(pages, request.instruction)
                 if request.transformTo:

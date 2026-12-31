@@ -146,8 +146,9 @@ class HostedDatabase:
             db.execute('select 1 from documents limit 1')
             db.execute('select 1 from jobs limit 1')
             db.execute('select 1 from transformation_drafts limit 1')
-        with self.connect(meter=True) as db:
-            db.execute("delete from inference_usage where starts_at < now() - interval '2 days'")
+        if not self.settings.preview_mode:
+            with self.connect(meter=True) as db:
+                db.execute("delete from inference_usage where starts_at < now() - interval '2 days'")
 
     def account(self, owner, claim=None):
         return HostedStore(self, UUID(str(owner)), claim)
