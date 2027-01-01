@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-test('one wordmark, independent films, instant escape and remembered choices', async ({ page }) => {
+test('one wordmark, independent films, instant escape and fresh arrival and gateway re-entry', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Skip Nocturne Ascent' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', {name:'Skip Nocturne Ascent'})).toBeVisible()
   const signature = await page.locator('#signature').elementHandle()
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: /Document Extraction/ }).press('Enter')
@@ -27,6 +29,7 @@ test('one wordmark, independent films, instant escape and remembered choices', a
   await page.getByLabel('Presentation text').fill('')
   await page.locator('#signature').click()
   await page.getByRole('link', { name: /Document Extraction/ }).click()
+  await page.getByRole('button',{name:'Skip Focus'}).click()
   await expect(page.getByRole('button', { name: 'Replay Focus' })).toBeVisible()
   expect(errors).toEqual([])
 })

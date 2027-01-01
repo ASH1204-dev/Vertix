@@ -20,7 +20,7 @@
     0 6px 3px -3px #0005,
     0 25px 32px -14px #0208087a;
   isolation: isolate;
-  backface-visibility: hidden;
+  backface-visibility: visible;
   transition: none;
 }
 .impressions .leaf:active {

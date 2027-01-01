@@ -1,3 +1,4 @@
+import { guestMode } from '../services/guest'
 import { downloadJson } from './organizeText'
 import { ReadingDesk } from '../flagship/ReadingDesk'
 import { FileDrop } from '../components/FileDrop'
@@ -156,7 +157,7 @@ export function Extraction({ document, edit, run, start, save, select }: { save?
 
   return <ReadingDesk source={<DocumentPreview key={document.id} document={document} highlight={highlight ?? true}
     quote={reference?.quote} evidencePage={reference?.page} />}>
-    <Panel title={title} actions={<StatusPill>{live ? fields ? document.status : onlineMode ? 'Online file' : 'Local file' : fields ? 'Synthetic demo' : 'Source preview'}</StatusPill>}>
+    <Panel title={title} actions={<StatusPill>{live ? guestMode() ? 'Temporary guest copy' : fields ? document.status : onlineMode ? 'Online file' : 'Local file' : fields ? 'Synthetic demo' : 'Source preview'}</StatusPill>}>
       {save && !fields && <>
         <div className="proof-stage">
           <div className="proof-info">{fileType}{document.bytes !== undefined && ' · '+(document.bytes/1024).toFixed(1)+' KB'}</div>
@@ -193,10 +194,10 @@ export function Extraction({ document, edit, run, start, save, select }: { save?
         <div className="actions">
           <button type="button" className="button" onClick={() => { void copy('JSON', json) }}><CopyIcon copied={action.completed === 'copy:JSON'} /> Copy JSON</button>
           <button type="button" className="button" onClick={exportJson}><StateIcon icon={action.completed === 'download' ? DownloadCheck : Download} size={15} /> Export JSON</button>
-          <Link className="text-link" onClick={select} to="/workspace/review">{save ? 'Review history' : 'Review fields'}</Link>
+          {!guestMode() && <Link className="text-link" onClick={select} to="/workspace/review">{save ? 'Review history' : 'Review fields'}</Link>}
         </div>
         {message && <p className="small muted" role="status"><Swap text={message}/></p>}
-        {report && <details open={!save}><summary>Saved report exports</summary><ReportActions document={document} report={report}/></details>}
+        {report && <details open={!save}><summary>{guestMode()?'Guest report exports':'Saved report exports'}</summary><ReportActions document={document} report={report}/></details>}
       </> : !live && <p className="empty-state">Automatic extraction for personal files is still in development. You can preview this file or open an example.</p>}
       {live && (!save || fields) && <><ProcessingAction document={document} run={run} start={start} />
         <Link className="text-link" onClick={select} to="/workspace/transform">Transform document</Link></>}
@@ -214,7 +215,7 @@ function ReviewDecision({ currentValues, invalid, save }: { currentValues:Fields
     try {
       await save({ decision, fields: { ...currentValues }, notes, date: new Date().toISOString() })
       setNotes('')
-      notify('Review saved.')
+      notify(guestMode()?'Review saved for this session.':'Review saved.')
       setMessage('Review saved: ' + decision.toLowerCase() + '.')
     } catch (error) { setMessage(errorMessage(error, 'Could not save this review.')) }
     finally { setPending(false) }

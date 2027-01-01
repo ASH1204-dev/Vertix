@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 
 export function readLight() {
-  try { return localStorage.getItem('vertix-light') === 'dusk' ? 'dusk' : 'atlas' }
-  catch { return 'atlas' }
+  try { return localStorage.getItem('vertix-light') === 'atlas' ? 'atlas' : 'dusk' }
+  catch { return 'dusk' }
 }
 
 export function setLight(next:'atlas'|'dusk') {

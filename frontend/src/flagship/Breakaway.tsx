@@ -46,7 +46,7 @@ export function Breakaway({ finish, bind }: Pick<FilmState, 'finish' | 'bind'>) 
     let progress = 0,
       draw: ((f: number) => void) | undefined
     const fit = () => {
-      resolution(canvas, 1210000)
+      resolution(canvas, 2560000)
       targets = measure(root)
       draw?.(progress)
     }

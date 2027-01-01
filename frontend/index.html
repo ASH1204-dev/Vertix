@@ -13,8 +13,8 @@
   <script>
     if (location.pathname === '/' && !location.hash) document.documentElement.dataset.entry = 'ascent'
     try {
-      if (localStorage.getItem('vertix-light') === 'dusk') document.documentElement.dataset.experience = 'dusk'
-    } catch { /* Use daylight in private windows. */ }
+      document.documentElement.dataset.experience = localStorage.getItem('vertix-light') === 'atlas' ? 'atlas' : 'dusk'
+    } catch { document.documentElement.dataset.experience = 'dusk' }
   </script>
   <meta name="description" content="Extract and review document data or create editable presentations and study guides.">
   <link rel="icon" type="image/svg+xml" href="/flagship/tab.svg">

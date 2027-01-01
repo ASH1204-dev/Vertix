@@ -28,7 +28,7 @@ export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-function apiUrl(value: string, online: boolean) {
+export function apiUrl(value: string, online: boolean) {
   try {
     const url = new URL(value)
     const local = ['127.0.0.1','localhost'].includes(url.hostname)
@@ -46,6 +46,7 @@ function apiUrl(value: string, online: boolean) {
 type OnlineOptions = {
   session: () => { token: string; owner: string; signal: AbortSignal } | undefined
   consent: () => boolean
+  unauthorized?: (owner:string)=>void
 }
 
 export function createHttpService(baseURL: string, online?: OnlineOptions) {
@@ -60,7 +61,7 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
     if (!base) throw new Error(online ? 'The online API requires a configured HTTPS URL ending in /api/v1.' :
       'Vertix requires an HTTP loopback API URL ending in /api/v1.')
     const session = online?.session()
-    if (online && !session) throw new ApiRequestError('Sign in with a confirmed email to use Online Mode.', 401)
+    if (online && !session) throw new ApiRequestError('Start a new guest session or sign in to continue.', 401)
     const headers = session ? new Headers(init?.headers) : init?.headers
     if (session && headers instanceof Headers) headers.set('Authorization', 'Bearer ' + session.token)
     const signals = [init?.signal, session?.signal, AbortSignal.timeout(timeout)].filter((signal): signal is AbortSignal => !!signal)
@@ -77,6 +78,7 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
     }
     session?.signal.throwIfAborted()
     if (!result.ok) {
+      if(result.status===401 && session)online?.unauthorized?.(session.owner)
       const body = await result.json().catch(() => null) as { detail?: unknown } | null
       throw new ApiRequestError(typeof body?.detail === 'string' ? body.detail : 'Vertix could not complete the request (HTTP ' + result.status + ').', result.status)
     }
@@ -96,7 +98,7 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
 
   async function poll(key: string, endpoint: string, signal: AbortSignal, onProgress: (event: PipelineEvent) => void) {
     const identity = online?.session()
-    if (online && !identity) throw new ApiRequestError('Sign in with a confirmed email to use Online Mode.', 401)
+    if (online && !identity) throw new ApiRequestError('Start a new guest session or sign in to continue.', 401)
     if (identity) {
       key = identity.owner + '/' + key
       signal = AbortSignal.any([signal, identity.signal])

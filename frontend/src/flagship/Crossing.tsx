@@ -87,7 +87,7 @@ export default function Crossing() {
       scale = 1,
       settled = false
     function resize() {
-      resolution(city, 1180000)
+      resolution(city, 2560000)
       settled = false
       scale = Math.min(innerWidth * 0.5, innerHeight * 0.79) / mark.offsetWidth
       sx = (innerWidth - mark.offsetWidth * scale) * 0.5 - mark.offsetLeft

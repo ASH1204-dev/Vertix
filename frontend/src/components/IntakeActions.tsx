@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, FileText } from 'lucide-react'
 import { Check, Upload, X } from 'lucide'
 import { StateIcon } from './StateIcon'
-import { useNavigate } from 'react-router-dom'
+import { discardUpload, ensureGuest, guestMode, pendingUpload, subscribeUpload } from '../services/guest'
 import { Swap, notify } from './Motion'
 import { usePointerSurface } from '../hooks/motion'
 import type { Document, PipelineEvent, Target } from '../services/contracts'
 import type { InputSource } from '../hooks/Intake'
 import { supportedFiles } from '../services/validation'
 import { demoMode, liveFiles, liveService, onlineMode, uploadService } from '../services/workspace'
-import { onlineIdentity } from '../services/onlineSession'
+
 import { Dialog } from './Dialog'
 
 type Transfer = {
@@ -48,8 +48,8 @@ function UploadButton({ transfer, disabled, activate }: {
 }
 
 export function useIntakeActions(onReady: (source: InputSource, target?: Target, draft?:string) => void, quickReview = false) {
-  const navigate = useNavigate()
   const input = useRef<HTMLInputElement>(null)
+  const resume=useSyncExternalStore(subscribeUpload,pendingUpload)
   const [uploadTarget, setUploadTarget] = useState<Target>()
   const [transfer,setTransfer] = useState<Transfer>()
   const task = useRef<AbortController | null>(null)
@@ -65,21 +65,19 @@ export function useIntakeActions(onReady: (source: InputSource, target?: Target,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  function canAdd() {
-    if (!onlineMode || onlineIdentity()) return true
-    void navigate('/login')
-    return false
-  }
+
 
   const requested = useRef<Target | undefined>(undefined)
   function choose(target?: Target) {
-    if (busy || !canAdd()) return
+    if (busy) return
     requested.current = target
     input.current?.click()
   }
 
   async function addFile(file?: File, target?: Target, existing?:Document) {
-    if ((!file && !existing) || busy || task.current || !canAdd()) return
+    if ((!file && !existing) || busy || task.current) return
+    if (!await ensureGuest('archive',file) || task.current) return
+    if(file)discardUpload()
     const controller = new AbortController()
     const { signal } = controller
     task.current = controller
@@ -158,7 +156,7 @@ export function useIntakeActions(onReady: (source: InputSource, target?: Target,
     actions: <>
       {button()}
       <button ref={paste} className="button button-outline intake-paste magnet" type="button" disabled={busy} onClick={() => {
-        if (canAdd()) { setDraft(''); setError(''); setPasteOpen(true) }
+        void ensureGuest('archive').then(ok=>{if(ok){setDraft(''); setError(''); setPasteOpen(true)}})
       }}>
         <span className="magnet-content"><FileText size={17} strokeWidth={1.65} /> Paste text</span>
       </button>
@@ -174,7 +172,11 @@ export function useIntakeActions(onReady: (source: InputSource, target?: Target,
       }
       event.currentTarget.value = ''
     }} />,
-    message: !pasteOpen && (error || (transfer?.document && !busy)) && <div className="transfer-feedback">
+    message: !pasteOpen && (error || resume || (transfer?.document && !busy)) && <div className="transfer-feedback">
+      {resume && !busy && <div className="actions">
+        <button type="button" className="text-link" onClick={()=>void addFile(resume)}>Resume upload · {resume.name}</button>
+        <button type="button" className="text-link" onClick={discardUpload}>Discard</button>
+      </div>}
       {error && <p className="intake-error" role="alert"><Swap text={error}/></p>}
       {transfer?.phase === 'retry' && transfer.document && <button type="button" className="text-link" onClick={() => {
         if (transfer.document) onReady({kind:'file',document:transfer.document},transfer.target)
@@ -206,7 +208,7 @@ export function useIntakeActions(onReady: (source: InputSource, target?: Target,
             placeholder={'Paste text from an email, note, or document.\n\nFor example: Total: $25.00'} />
         </label>
         <div className="paste-footer"><p>{demoMode ? 'Your text stays in this browser.' :
-          onlineMode ? 'Use non-sensitive text only. It is saved in your private online workspace.' : 'Your text is saved by Vertix on this computer.'}</p>
+          guestMode() ? 'Use non-sensitive text only. Guest work is temporary.' : onlineMode ? 'Use non-sensitive text only. It is saved in your private online workspace.' : 'Your text is saved by Vertix on this computer.'}</p>
           <button className="button button-primary" type="submit" disabled={!draft.trim() || busy}>{busy ? 'Saving…' : 'Continue'} <ArrowRight size={16} /></button>
         </div>
         {error && <p className="intake-error" role="alert">{error}</p>}

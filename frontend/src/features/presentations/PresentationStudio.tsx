@@ -2,10 +2,12 @@ import {useFilm} from '../../flagship/motion'
 import {Playback} from '../../flagship/Signature'
 import {Breakaway} from '../../flagship/Breakaway'
 import {lazy, Suspense, useEffect, useRef, useState} from 'react'
-import {Link, useBlocker, useSearchParams} from 'react-router-dom'
+import {useBlocker, useSearchParams} from 'react-router-dom'
 import {ArrowRight, Check, FileText, LoaderCircle, Paperclip, Plus, X} from 'lucide-react'
 import {Masthead} from '../../components/Masthead'
-import {useAccount} from '../../services/account'
+import {ensureGuest, guestMode} from '../../services/guest'
+import {keepBrief, recallBrief, releaseBrief} from './briefReturn'
+import {StudioFolio} from './StudioFolio'
 import {onlineMode} from '../../services/workspace'
 import {analyze, design} from './generation'
 import type {Input, Job, Outline} from './generation'
@@ -90,13 +92,13 @@ function Configuration({input,update,videos,setVideos}:{input:Input;update:(p:Pa
   </div>
 }
 export default function PresentationStudio(){
-  const {session,recovery}=useAccount()
   const [params, setParams] = useSearchParams()
   const [sample, setSample] = useState(params.get('sample') === 'alpine')
-  const [input,setInput]=useState<Input>({mode:'Topic or instructions',text:'',brief:defaults})
+  const [input,setInput]=useState<Input>(()=>recallBrief()?.input ?? {mode:'Topic or instructions',text:'',brief:defaults})
+  useEffect(releaseBrief,[])
   const [outline,setOutline]=useState<Outline>()
   const [initial,setInitial]=useState<Deck>()
-  const [videos,setVideos]=useState(false)
+  const [videos,setVideos]=useState(()=>recallBrief()?.videos??false)
   const [external,setExternal]=useState(false)
   const [consent,setConsent]=useState(false)
   const [progress,setProgress]=useState('')
@@ -107,10 +109,16 @@ export default function PresentationStudio(){
   const blocker=useBlocker(({currentLocation,nextLocation})=> dirty && currentLocation.pathname !== nextLocation.pathname)
   useEffect(()=>{
     if(blocker.state==='blocked'){
+      if(guestMode() && !initial && !outline && !sample && !running.current &&
+        ['/login','/signup','/reset-password'].includes(blocker.location.pathname)){
+        keepBrief(input,videos)
+        blocker.proceed()
+        return
+      }
       if(window.confirm('Leave Presentation Studio? Unsaved work will be lost.'))blocker.proceed()
       else blocker.reset()
     }
-  },[blocker])
+  },[blocker,input,videos,initial,outline,sample])
   useEffect(()=>{
     if(!dirty)return
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true}
@@ -119,9 +127,14 @@ export default function PresentationStudio(){
   },[dirty])
   useEffect(()=>()=>running.current?.abort(),[])
   const busy=!!progress
-  const film=useFilm('breakaway',!outline&&!initial&&!sample&&!busy&&(!onlineMode||!!session?.user.email_confirmed_at))
+  const film=useFilm('breakaway',!outline&&!initial&&!sample&&!busy)
   async function run(generate=false){
     if(running.current)return
+    if(!input.file&&!input.text.trim()){
+      setError('Add a PDF or enter a topic, notes or instructions.')
+      return
+    }
+    if(!await ensureGuest('studio') || running.current)return
     const controller=new AbortController()
     running.current=controller
     setError('')
@@ -157,7 +170,6 @@ export default function PresentationStudio(){
     setSample(false);setInitial(undefined);setOutline(undefined);setInput({mode:'Topic or instructions',text:'',brief:defaults})
     setConsent(false);setExternal(false);setVideos(false);setError('')
   }
-  if(onlineMode&&(recovery||!session?.user.email_confirmed_at||session.user.is_anonymous))return <div className="route-loading"><Link to="/login" className="button button-primary">Sign in to Presentation Studio</Link></div>
   if(sample)return <Suspense fallback={<p className="route-loading" role="status">Opening sample deck…</p>}><ExampleDeck reset={reset}/></Suspense>
   if(outline&&initial)return <Editor initial={initial} plan={outline.plan} consent={consent} reset={reset}/>
   const pages=new Set(outline?.plan.sections.map(s=>s.page).filter(Boolean))
@@ -167,9 +179,14 @@ export default function PresentationStudio(){
     <div className={outline?'ps ps-outline':'ps launch'}>
     <Masthead/>
     <main className="ps-form" inert={film.playing}>
-      <div className="studio-heading">
+      <div className="studio-heading" data-format={input.brief.output}>
         <div>{outline?<><h1>Review the <i>outline</i></h1><p>Edit the titles, layouts and sources before generating.</p></>:
-          <><h1><span><b>Presentation</b></span> <span><i>Studio</i></span></h1><p><span>Give your thinking a visual voice.</span></p></>}
+          <>
+            <h1><span><b>Presentation</b></span> <span><i>Studio</i></span></h1>
+            <p className="folio-window" aria-hidden="true"><span><StudioFolio/></span></p>
+            <p className="ps-tagline"><span>Give your thinking a visual voice.</span></p>
+          </>}
+          {outline&&<StudioFolio/>}
         </div>
         {!outline && !busy && <button type="button" className="deck-sample" onClick={()=>{
           if (!dirty || window.confirm('Replace this brief with the synthetic Alpine lakes example?')) {
@@ -178,7 +195,7 @@ export default function PresentationStudio(){
           }
         }}><img src="/alpine.jpg" alt=""/><span>Edit sample deck<small>Alpine lakes · 4 slides</small></span></button>}
       </div>
-      <form onSubmit={e=>{
+      <form aria-label={outline?'Edit outline':'Create a presentation'} onSubmit={e=>{
         e.preventDefault()
         const button=(e.nativeEvent as SubmitEvent).submitter
         void run(button?.getAttribute('value')==='generate')
@@ -222,7 +239,7 @@ export default function PresentationStudio(){
             <span>I have permission to share this non-sensitive material with Groq. Groq keeps usage metadata and may retain inputs or outputs for reliability or abuse investigations. <a target="_blank" rel="noreferrer" href="https://console.groq.com/docs/your-data">Data policy</a></span></label>}
         </fieldset>
         <div className="ps-submit">
-          <small>{onlineMode?'Groq online':'Local AI · Ollama'} · Unsaved work disappears when you leave.</small>
+          <small>Session only · Export before leaving.</small>
           {busy&&<button type="button" className="button" onClick={()=>running.current?.abort()}>Cancel</button>}
           {!outline&&!busy&&!videos&&<button className="button" type="submit" value="outline">Create outline</button>}
           <button className="button button-primary" disabled={busy} type="submit" value="generate">

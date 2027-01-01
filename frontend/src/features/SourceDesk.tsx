@@ -12,8 +12,8 @@ import { demoMode, onlineMode } from '../services/workspace'
 import type { Document, Fields } from '../services/contracts'
 import { sampleDocuments } from '../fixtures/samples'
 import { validateInvoice } from '../services/validation'
-import { DocumentPreview } from './DocumentPreview'
-import { examples, SamplePage } from './DeskSamples'
+import { BotanicalEnvelope } from './BotanicalEnvelope'
+import { examples } from './DeskSamples'
 import { downloadJson } from './organizeText'
 import './sampleDesk.css'
 import './sourceDesk.css'
@@ -36,10 +36,11 @@ export function SourceDesk({ actions, message, documents, open, busy }: {
   const [params,setParams] = useSearchParams()
   const deepLink = samples.findIndex(item => item.name.toLowerCase() === params.get('sample'))
   const [chosen, choose] = useState(Math.max(0, deepLink))
+  const [visible, show] = useState(chosen)
   const [reading, read] = useState(deepLink >= 0)
   const [values, setValues] = useState<Record<string,string>[]>(sampleRows)
   const recent = documents.filter(item => item.kind === 'local').slice(0,3)
-  const sample = samples[chosen]
+  const sample = samples[visible]
   const home = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   const focusFrame = useRef(0)
@@ -60,30 +61,40 @@ export function SourceDesk({ actions, message, documents, open, busy }: {
     return <LayoutGroup><nav className="proof-list" aria-label="Synthetic samples">
       {samples.map(({name,icon:Icon},i) =>
         <button key={name} type="button" aria-pressed={chosen === i}
-          disabled={busy} onClick={() => choose(i)}>
+          disabled={busy} onClick={() => {choose(i); if(reduced) show(i)}}
+          onKeyDown={e=>{
+            if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return
+            e.preventDefault()
+            const next=e.key==='Home'?0:e.key==='End'?samples.length-1:
+              (i+(e.key==='ArrowLeft'?-1:1)+samples.length)%samples.length
+            const button=e.currentTarget.parentElement?.querySelectorAll('button')[next]
+            button?.focus()
+            button?.click()
+          }}>
           {i === chosen && <motion.span className="proof-index" layoutId={reduced ? undefined : 'current-proof'} transition={glide}/>}
           <Icon size={19} strokeWidth={1.6}/>{name}
         </button>)}
     </nav></LayoutGroup>
   }
 
-  if (reading) return <section className="proof-review">
+  if (reading) return <section className="proof-review botanical-review">
     <div className="proof-tools">
       <button type="button" className="text-link" ref={back} onClick={() => switchView(false)}><ArrowLeft size={16}/> All sources</button>
       {menu()}
     </div>
-    <SampleReview key={chosen} sample={sample} values={values[chosen]} reset={() => setValues(values.map((v,i) => i === chosen ? sampleRows[i] : v))}
-      change={(key,value) => setValues(values.map((v,i) => i === chosen ? {...v,[key]:value} : v))}/>
+    <SampleReview requested={chosen} visible={visible} onStored={show}
+      values={values[visible]} reset={() => setValues(values.map((v,i) => i === visible ? sampleRows[i] : v))}
+      change={(key,value) => setValues(values.map((v,i) => i === visible ? {...v,[key]:value} : v))}/>
   </section>
 
   return <>
     <Press busy={busy}>{actions}{message}</Press>
     <div ref={home} className="atlas-intake" id="desk-examples">
       <div className="intake-foot">
-        <span>{demoMode?'Preview only for your files. Try a sample for extracted fields.':onlineMode?'Saved online · Use non-sensitive files only.':'Your files are saved on this computer.'}</span>
+        <span>{demoMode?'Preview only for your files. Try a sample for extracted fields.':onlineMode?'Use non-sensitive files only.':'Your files are saved on this computer.'}</span>
         <Link to="/workspace/documents" className="text-link">Browse files <ArrowRight size={15}/></Link>
       </div>
-      <SampleStrip choose={index=>{choose(index);switchView(true)}} disabled={busy}/>
+      <SampleStrip choose={index=>{choose(index);show(index);switchView(true)}} disabled={busy}/>
     </div>
     {recent.length > 0 && <section className="source-recent">
       <div className="proof-heading"><h2>Recent files</h2><Link className="text-link" to="/workspace/documents">View all</Link></div>
@@ -95,22 +106,22 @@ export function SourceDesk({ actions, message, documents, open, busy }: {
   </>
 }
 
-function SampleReview({ sample,values,change,reset }: {
-  sample:typeof samples[number]; values:Record<string,string>; change:(key:string,value:string)=>void; reset:()=>void
+function SampleReview({ requested,visible,onStored,values,change,reset }: {
+  requested:number; visible:number; onStored:(i:number)=>void; values:Record<string,string>; change:(key:string,value:string)=>void; reset:()=>void
 }) {
   const { reduced } = usePreferences()
+  const sample = samples[visible]
   const [hover,setHover] = useState<string>()
   const [focus,setFocus] = useState<string>()
-  const active = hover ?? focus
+  const active = requested === visible ? hover ?? focus : undefined
   const inputs = useRef(new Map<string, HTMLInputElement>())
   const revealFrame = useRef(0)
   useEffect(()=>()=>cancelAnimationFrame(revealFrame.current),[])
   const feedback = useActionFeedback()
   const example = examples[sample.index]
   const type = sample.name.toLowerCase()
-  const source:Document = { kind:'sample', id:'demo-' + type, name:example.name, status:'Ready', added:'2026-06-30', reviews:[] }
   const issues = sample.index === 0 ? validateInvoice(values as Fields) : []
-  const original = sampleRows[samples.indexOf(sample)]
+  const original = sampleRows[visible]
   function reveal(id:string) {
     const input = inputs.current.get(id)
     input?.focus({preventScroll:true})
@@ -118,13 +129,12 @@ function SampleReview({ sample,values,change,reset }: {
   }
   const edits = example.rows.filter(row => values[row.id] !== original[row.id]).length
   return <div className="workspace-columns proof-pair">
-    <DocumentPreview document={source} samplePage={close => <SamplePage example={example} active={active}
-      reveal={id => {
-        close()
+    <BotanicalEnvelope requested={requested} visible={visible} onStored={onStored}
+      index={sample.index} active={active} reveal={id=>{
         cancelAnimationFrame(revealFrame.current)
         revealFrame.current = requestAnimationFrame(() => reveal(id))
-      }}/>}/>
-    <motion.section className="proof-details" initial={reduced ? false : {y:8,opacity:.4}} animate={{y:0,opacity:1}} transition={glide}>
+      }}/>
+    <motion.section key={visible} className="proof-details" inert={requested!==visible} initial={reduced ? false : {y:8,opacity:.4}} animate={{y:0,opacity:1}} transition={glide}>
       <span className="proof-label" role="status">Synthetic {type}</span>
       <h1>Extracted details</h1>
       <p>Select a value to locate it on the page. Edits stay in this sample.</p>
@@ -138,9 +148,9 @@ function SampleReview({ sample,values,change,reset }: {
                 aria-invalid={!!issue} aria-describedby={issue ? 'proof-error-'+id : undefined}/>
             </label>
             <button className="icon-button" type="button" aria-label={'Copy '+label} onClick={async () => {
-              try { await navigator.clipboard.writeText(values[id]); feedback.complete(id); notify('Value copied.') }
+              try { await navigator.clipboard.writeText(values[id]); feedback.complete(type+':'+id); notify('Value copied.') }
               catch { notify('Clipboard unavailable. Select the text to copy it.',true) }
-            }}><CopyIcon copied={feedback.completed === id}/></button>
+            }}><CopyIcon copied={feedback.completed === type+':'+id}/></button>
             {issue && <small id={'proof-error-'+id}>{issue.message}</small>}
             {values[id] !== original[id] && <button type="button" className="restore-field" aria-label={'Restore original '+label}
               onClick={()=>{change(id,original[id]);inputs.current.get(id)?.focus()}}>
@@ -153,9 +163,9 @@ function SampleReview({ sample,values,change,reset }: {
         <button type="button" className="button button-primary" disabled={!!issues.length} onClick={() => {
           try {
             downloadJson('vertix-'+type+'-example.json',{source:'synthetic_demo',type,fields:values,original:example.data})
-            feedback.complete('export')
+            feedback.complete(type+':export')
           } catch { notify('Could not prepare the download.',true) }
-        }}>{feedback.completed === 'export' ? <Check size={16}/> : <Download size={16}/>} Export JSON</button>
+        }}>{feedback.completed === type+':export' ? <Check size={16}/> : <Download size={16}/>} Export JSON</button>
         {!!edits && <span className="edit-count" role="status">{edits} edited</span>}
         {!!edits && <button type="button" className="text-link" onClick={reset}><Undo2 size={15}/> Reset edits</button>}
       </div>

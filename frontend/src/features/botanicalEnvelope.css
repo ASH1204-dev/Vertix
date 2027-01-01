@@ -1,0 +1,387 @@
+/* A single physical surface, reserved at a fixed size between category changes. */
+.workspace[data-focus=true]:has(.botanical-review) .workspace-main {
+  min-height:100dvh;
+  background:
+    radial-gradient(ellipse at 17% 29%, #a5a56b49, transparent 47%),
+    linear-gradient(122deg,#1a3b32 0%,#12302b 56%,#0d2421 100%);
+}
+.workspace[data-focus=true]:has(.botanical-review) .workspace-content {
+  --ink:#f8efdb; --muted:#cdcfbd; --accent:#ffae86; --line:#e4d9b42e;
+  --elevated:#36594c; --input:#102d28; --button:#b84827; --error:#ffbba4;
+  color:var(--ink);
+}
+.workspace .botanical-review .proof-pair {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(350px,32%);
+  align-items:start;
+  gap:clamp(22px,3.3vw,68px);
+}
+.workspace .botanical-review .proof-details {
+  background:none;
+  color:var(--ink);
+  box-shadow:none;
+  align-self:start;
+  container: details / inline-size;
+  padding:clamp(12px,3.8vh,60px) .55vw 12px 0;
+  border:0;
+}
+.botanical-review .proof-details h1 {font:480 clamp(32px,3vw,51px)/1 VSer,serif;color:inherit}
+.botanical-review .proof-label {font:500 11px/1.3 VMono,monospace; text-transform:uppercase;letter-spacing:.105em;color:var(--accent)}
+.botanical-review .proof-details .icon-button {border:0;background:transparent;color:var(--muted)}
+.botanical-review .proof-details .icon-button:hover {color:var(--ink);background:var(--elevated)}
+.botanical-review .proof-details .proof-values input {color:var(--ink);padding-inline:6px}
+.botanical-review .proof-tools .proof-list {isolation:isolate}
+.botanical-review .proof-tools .proof-list button[aria-pressed=true] {color:var(--ink)}
+.botanical-review .proof-tools .proof-list button:hover:not([aria-pressed=true]) {color:#f3ad83}
+.botanical-review .proof-tools .proof-list .proof-index {background:#405c4f;box-shadow:inset 0 -2px #e98861}
+.botanical-review .proof-details>.text-link {color:var(--accent)}
+.botanical-review .proof-tools .proof-list button {isolation:auto;transition:color .2s}
+.botanical-review .proof-details .button-primary {background:var(--button);color:white}
+.botanical-review .proof-details .button-primary:hover {background:#9d391d}
+.botanical-review .proof-details .actions {gap:12px}
+.botanical-review .proof-details p {font-size:14.5px}
+.botanical-review .proof-values {margin-block:22px}
+.botanical-review .proof-values>div {padding-block:5px}
+.botanical-review .proof-values>div:focus-within {border-bottom-color:var(--accent)}
+.botanical-review .proof-values input:focus-visible {outline:2px solid var(--accent);outline-offset:0}
+.botanical-review .proof-values input[aria-invalid=true] {border-color:var(--error)}
+.botanical-review .proof-values label {grid-template-columns:minmax(80px,31%) minmax(0,1fr)}
+.botanical-review .proof-values .restore-field {color:var(--accent)}
+.botanical-desk {
+  container: desk / inline-size;
+  width:min(100%, max(726px,calc((100dvh - 192px) / .772)));
+  min-width:0;
+  margin-inline:auto;
+  position:sticky;
+  top:8px;
+  align-self:start;
+}
+.folio-stage {
+  position:relative;
+  isolation:isolate;
+  width:100%;
+  height:calc(73cqw + 44px);
+}
+.folio-stage::before {
+  content:"";
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 43% 46% at 30% 46%,#e5c67420 2%,transparent 100%);
+  pointer-events:none;
+}
+.folio-stage::after {
+  content:"";position:absolute;
+  inset:-3% 18% 0 -5%;
+  pointer-events:none;
+  background:url('/botanical/leaf-shadow.webp') center/100% 100% no-repeat;
+  opacity:.16;
+  mask-image:radial-gradient(ellipse 54% 51% at 43% 50%,black 47%,transparent);
+}
+
+.folio-envelope {
+  position:absolute;
+  left:1.5cqw;
+  top:18.45cqw;
+  width:29cqw;
+  height:37.1cqw;
+  pointer-events:none;
+  --cut:polygon(0 0,99.8% 0,99.8% 2%,85% 11.6%,85% 88.4%,99.8% 98%,99.8% 100%,0 100%);
+  --fold:polygon(0 0,2% 0,97% 10%,100% 10.7%,100% 89.3%,97% 90%,2% 100%,0 100%);
+}
+.folio-envelope>*,.folio-flap>*,.folio-pocket>* {position:absolute;inset:0}
+.folio-back,.folio-outer,.folio-card,.folio-liner,.folio-tucks {
+  background-image:
+    url('/botanical/grain.webp'),
+    linear-gradient(111deg,#315b4d,#164239 46%,#0c332e 88%,#102f2a);
+  background-size:24cqw 24cqw,cover;
+  background-blend-mode:soft-light,normal;
+}
+.folio-back {
+  border-radius:.4cqw .22cqw .2cqw .36cqw;
+  background-color:#233a28;
+  box-shadow:inset 0 0 0 1px #7d785c7d,
+     .08cqw .1cqw #1c332e, .12cqw .24cqw #011711,
+     .27cqw .48cqw .42cqw #03130ea6,
+     1cqw 1.7cqw 1.7cqw -.3cqw #03130e91,
+     2cqw 3cqw 4cqw #020c0980;
+}
+.folio-envelope .folio-stack {z-index:3;inset:3.5% 2.2% 4% 20%}
+.folio-stack i {
+  position:absolute;
+  inset:0;
+  border-radius:.1cqw;
+  box-shadow:.08cqw .13cqw .18cqw #231505b3,inset -.11cqw 0 #fff5da;
+  background:linear-gradient(100deg,#867960,#d0be9a);
+}
+.folio-stack i:nth-child(2) {inset:.4% 1.65% .85% 0}
+.folio-stack i:nth-child(3) {inset:.9% 3.6% .2% 0}
+.folio-stack i:nth-child(4) {inset:.35% 5.5% 1.15% 0;background:linear-gradient(95deg,#b3a07e,#f0e5ca)}
+.folio-envelope .folio-flap,.folio-envelope .folio-cast {
+  left:99.7%;right:auto;width:35%;
+  transform-origin:0 50%;
+}
+.folio-flap {transform-style:preserve-3d;transform:rotateY(-177deg)}
+.folio-flap>* {clip-path:var(--fold);backface-visibility:hidden}
+.folio-flap .folio-outer {transform:rotateY(180deg) scaleX(-1)}
+.folio-flap .folio-liner {
+  background-image:url('/botanical/grain.webp'),
+    linear-gradient(100deg,#16281c,#657151 32%,#495538 99%,#b1a773 99.7%,#26331d);
+  box-shadow:inset 1px 0 #d0b4714d,inset .3cqw 0 .35cqw #02190a99;
+}
+.folio-liner::before,.folio-outer::before {
+  position:absolute;content:"";inset:0;
+  background:
+    repeating-linear-gradient(55deg,transparent 0 calc(.73cqw - .5px),#c3ae6e73 calc(.73cqw - .5px) .73cqw),
+    repeating-linear-gradient(-55deg,transparent 0 calc(.73cqw - .5px),#c3ae6e73 calc(.73cqw - .5px) .73cqw);
+  mask-image:linear-gradient(to right,#1117,black 22%,black 84%,#1119 99%);
+}
+.folio-cast {filter:blur(.42cqw);opacity:.4}
+.folio-cast::before {content:"";position:absolute;inset:0;background:#050900;clip-path:var(--fold)}
+.folio-pocket,.folio-shadow {
+  clip-path:var(--cut);
+  border-radius:.4cqw .1cqw .1cqw .4cqw;
+}
+.folio-envelope .folio-pocket {
+  z-index:5;
+  background:linear-gradient(113deg,#385949,#0d2b25);
+}
+.folio-tucks {
+  box-shadow:inset 0 2px 1px -1px #aab18299, inset .2cqw 0 .32cqw -.14cqw #f8eac369,
+      inset -.3cqw 0 .2cqw -.2cqw #10231f, inset 0 -.15cqw .15cqw -.08cqw #040a05;
+}
+.folio-tucks::after {
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(29deg,transparent 69.5%,#d0cda050 69.8%,#001211a6 70%,transparent 71.3%),
+    linear-gradient(151deg,transparent 69.45%,#d0cda040 69.78%,#001211a6 70%,transparent 72%);
+}
+.folio-card {
+  clip-path:polygon(0 0,83% 36%,84.8% 37.2%,84.8% 62.8%,83% 64%,0 100%);
+  background-image:url('/botanical/grain.webp'),linear-gradient(115deg,#2e5c4e,#154337 65%,#10372e 97%);
+  box-shadow:inset .2cqw 0 .32cqw -.14cqw #f8eac369;
+}
+.folio-pocket::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#faefdb28 0,transparent .6%,transparent 83.9%,#03251d5c 84.15%,#e4d39b47 84.85%,transparent 85%);
+}
+.folio-envelope .folio-botany {
+  inset:24% 30% 30% 9%;
+  background:url('/botanical/maidenhair.webp') center/contain no-repeat;
+  filter:brightness(1.14) drop-shadow(0 .09cqw .05cqw #050b0099);
+}
+.folio-envelope .folio-imprint {
+  inset:auto auto 13% 9%;
+  font:500 1.95cqw/1 VSer,serif;
+  letter-spacing:.065em;
+  color:#dcc187;
+  text-shadow:.04cqw .11cqw .1cqw #001911,0 -.05cqw #0c2e21;
+}
+.folio-envelope .folio-shadow {
+  z-index:6;
+  background:url('/botanical/leaf-shadow.webp') 10% 44%/242% auto no-repeat,
+    linear-gradient(138deg,#ffe6a45e,transparent 28%,#ffd98226 47%,#03171172 72%,transparent 82%);
+  opacity:.45;
+}
+.folio-card::before {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(29deg,transparent 69%,#f1ebbf45 69.86%,transparent 70%),
+    linear-gradient(151deg,transparent 68.8%,#070f0d55 69.7%,transparent 70%);
+}
+.folio-envelope::after {
+  content:"";position:absolute;z-index:5;inset:0;
+  clip-path:polygon(85% 11%,100% 2%,100% 98%,85% 89%);
+  background:linear-gradient(95deg,#121000c9 79%,#160f0085 83%,transparent 91%),
+    linear-gradient(180deg,#301900e0 0,transparent 14%,transparent 87%,#221000ab 99%);
+}
+
+.folio-travel {
+  position:absolute;z-index:4;top:0;left:0;
+  width:51%;
+  transform-origin:left center;
+  aspect-ratio:1/1.39;
+  transform:translate(46.6cqw,calc(37cqw - 50%));
+}
+.folio-stage[data-phase=reading] .folio-travel {inset:1.555cqw auto auto 46.6cqw;transform:none!important}
+.folio-contact {
+  position:absolute;inset:0;
+  background:#0b100cb3;
+  filter:blur(1.1cqw);
+  transform:translate(.65cqw,.85cqw);
+}
+.folio-page {
+  container-type:inline-size;
+  position:relative;
+  width:100%;
+  aspect-ratio:1/1.39;
+  background:#fffaed;
+  color:#1e3229;
+  box-shadow:
+    0 1px 0 #d5cbb5, .15cqw .23cqw .19cqw #1d120a55,
+    .54cqw .85cqw .92cqw -.1cqw #12120545;
+}
+.folio-page::before,.folio-page::after,.folio-occlusion {
+  content:"";position:absolute;inset:0;
+  pointer-events:none;
+  z-index:1;
+}
+.folio-page::before {background:url('/botanical/grain.webp') center/48cqw;opacity:.086;mix-blend-mode:multiply}
+.folio-page::after {background:linear-gradient(116deg,#ffdc8e0c,transparent 46%,#b6874b0e)}
+.folio-occlusion {background:linear-gradient(90deg,#14140799,transparent 58%);opacity:0}
+.folio-expand {
+  position:absolute;
+  inset:auto 2.4% 0 auto;
+  height:44px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font:450 12px/1.3 VMono,monospace;
+  color:var(--muted);
+  transition:color .2s;
+}
+.folio-expand:hover {color:var(--ink)}
+.folio-expand:disabled {visibility:hidden}
+.folio-reader {
+  position:fixed;
+  padding:0;
+  inset:0;
+  margin:auto;
+  width:100vw;
+  max-width:100vw;
+  height:100dvh;
+  max-height:100dvh;
+  background:#0a1b17f5;
+  color:#f7efd9;
+  border:0;
+}
+.folio-reader::backdrop {background:#081914ce}
+.folio-reader-controls {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.45rem;
+  padding:6px 10px;
+}
+.folio-reader-controls span {
+  font:450 13px/1.25 VMono,monospace;
+  padding-right:1rem;
+  text-overflow:ellipsis;overflow:hidden;white-space:nowrap;
+}
+.folio-reader-controls button {
+  width:44px;height:44px;flex:none;display:grid;place-items:center;
+  color:inherit;border-radius:50%;
+}
+.folio-reader-controls button:hover {background:#f2e6cc22}
+.folio-reader-surface {
+  height:calc(100dvh - 56px);overflow:auto;overscroll-behavior:contain;
+  padding:20px;
+}
+.folio-reader-surface .folio-page {margin-inline:auto}
+/* Typeset the original five fixtures as independent portrait prints. */
+.workspace .botanical-review .folio-page :is(.sample-sheet,.desk-paper) {
+  --ink:#192b26; --accent-soft:#dce5df; --rule:#75684f42; --signal:#b34c29;
+  --line:#2c3a2e40; --muted:#575b4d; --cobalt:#18534b; --editorial:VSer,serif;
+  width:100%;height:100%;
+  box-shadow:none;border-radius:0;border:0;
+  background:transparent;
+  padding:8cqw 7.5cqw;
+  color:var(--ink);
+}
+.folio-page [data-evidence] {line-height:inherit;font-family:inherit;font-size:inherit;color:inherit}
+.folio-page [data-evidence]:focus-visible {outline:2px solid #ba572d}
+.folio-page .sample-sheet > div:first-child {border-top:1.25cqw solid #1e463c;padding-top:5cqw;margin-bottom:10cqw}
+.folio-page .sample-sheet strong {font:610 9cqw/1.1 VSans,sans-serif}
+.folio-page .sample-sheet > div:first-child button {font:500 3.7cqw/1 VMono,monospace}
+.folio-page .sample-sheet [data-evidence=vendor] {font:500 7.7cqw/1 VSer,serif;letter-spacing:-.046em}
+.folio-page .sample-sheet small {font:500 3cqw VMono,monospace;letter-spacing:.09em}
+.folio-page .sample-sheet hr {margin-block:13cqw 5cqw;border-top:1px solid var(--line)}
+.folio-page .sample-sheet p {margin-block:5cqw}
+.folio-page .sample-sheet p:last-child {margin-top:8cqw;font-size:5.8cqw;border-top:1px solid var(--ink)}
+.folio-page .sample-sheet::after {content:"";display:block;height:4.2cqw;margin-top:8cqw;background:repeating-linear-gradient(120deg,#16463640 0 .2cqw,transparent .2cqw 1.3cqw)}
+.folio-page .agreement strong {font-family:VSer,serif;font-size:9.6cqw;margin:8cqw 0 5cqw}
+.folio-page .agreement section {margin-top:5cqw}
+.folio-page .agreement .paper-foot {margin-top:15cqw}
+.folio-page .brief strong {font:510 10cqw/1 VSer,serif;margin:8cqw 0 5.5cqw}
+.folio-page .brief b {font-size:4.8cqw}
+.folio-page .brief .weekly {margin:5cqw 0; padding-top:3cqw}
+.workspace[data-focus=true] .botanical-review .weekly i {background:#35674f}
+.workspace[data-focus=true] .botanical-review .weekly div:last-child i {background:#b35432}
+.folio-page .brief h4 {margin-top:5cqw}
+.folio-page .cafe-slip strong {font-size:11cqw;margin-block:2cqw}
+.folio-page .cafe-slip [data-evidence] {line-height:7cqw}
+.folio-page .cafe-slip .paper-foot {margin-top:8cqw}
+.folio-page .ledger h4 {margin-top:8cqw;font:520 8cqw/1.2 VSer,serif}
+.folio-page .ledger > [data-evidence] {margin:7cqw 0 3cqw}
+.folio-page .ledger-line {padding-block:3cqw}
+.folio-page .ledger .paper-foot {margin-top:4cqw}
+
+/* Daylight is warm mineral stone, not a colour inversion of the paper. */
+[data-experience=atlas] .workspace[data-focus=true]:has(.botanical-review) .workspace-main {
+  background:linear-gradient(114deg,#e2dac4,#eee8d8 55%,#f6f0e1);
+}
+[data-experience=atlas] .workspace[data-focus=true]:has(.botanical-review) :is(.workspace-content,.proof-tools,.atlas-head) {
+  --ink:#192e28; --muted:#535947; --accent:#973d25;--graphite:#464e41;--accent-ink:#973d25;
+  --line:#3e41292c; --elevated:#e7dcc6;--input:#fff9eb;--error:#983c23;
+  color:var(--ink);
+}
+[data-experience=atlas] .workspace[data-focus=true]:has(.botanical-review) .proof-tools .proof-index {background:#d9cdb4;box-shadow:inset 0 -2px #ac4627}
+[data-experience=atlas] .workspace[data-focus=true]:has(.botanical-review) .proof-tools button:hover:not([aria-pressed=true]) {color:#942e14}
+[data-experience=atlas] .botanical-review .folio-stage::after {opacity:.08}
+[data-experience=atlas] .botanical-review .folio-contact {background:#50371988}
+[data-experience=atlas] .botanical-review .folio-back {
+  box-shadow:inset 0 0 0 1px #8e896b84, .08cqw .13cqw #1f3b32,
+     .14cqw .24cqw #011711, .27cqw .48cqw .42cqw #26190888,
+     1cqw 1.6cqw 1.9cqw -.4cqw #30261374, 2cqw 3cqw 4cqw #2f22132b;
+}
+
+@media (max-width:1080px) {
+  .workspace .botanical-review .proof-pair {grid-template-columns:minmax(0,1fr)}
+  .botanical-desk {position:relative;top:auto;max-width:830px}
+  .workspace .botanical-review .proof-details {max-width:660px;width:100%;margin-inline:auto;padding:0 0 22px}
+}
+@media (max-width:740px) {
+  .workspace .botanical-review .proof-tools {gap:4px;margin-bottom:10px}
+  .workspace .botanical-review .proof-tools .proof-list {
+    display:grid;grid-template-columns:repeat(5, minmax(0,1fr));width:100%;gap:0;
+  }
+  .workspace .botanical-review .proof-tools .proof-list button {
+    display:grid;grid-template-rows:auto auto;place-items:center;
+    padding:6px 0;gap:5px;min-height:54px;font-size:clamp(10px,2.9vw,15px);
+  }
+  .workspace .botanical-review .proof-tools .proof-list button[aria-pressed=true] svg {transform:none}
+  .workspace .botanical-review .proof-details h1 {font-size:36px}
+  .botanical-review .proof-label {margin-bottom:9px}
+  .folio-reader-controls {gap:0}
+  .folio-reader-controls span {font-size:11px;padding-right:0}
+  .folio-reader-surface {padding:12px}
+}
+@container details (width < 400px) {
+  .botanical-review .proof-values label {grid-template-columns:minmax(80px,25%) minmax(0,1fr);gap:4px}
+  .botanical-review .proof-details .proof-values input {padding-inline:3px}
+}
+@container details (width < 358px) {
+  .botanical-review .proof-values label {grid-template-columns:minmax(0,1fr);gap:0}
+  .botanical-review .proof-values input {padding-block:6px}
+}
+@container desk (width < 620px) {
+  .folio-stage {height:174cqw}
+  .folio-envelope {top:2.45cqw}
+  .folio-travel {width:92%}
+  .folio-stage[data-phase=reading] .folio-travel {inset:44.86cqw auto auto 4%}
+  .folio-expand {
+    inset:21cqw 4% auto auto;
+    width:48%;height:auto;min-height:44px;
+    justify-content:flex-end;
+    transform:translateY(-50%);
+    font-size:clamp(10px,3.1cqw,13px);
+    overflow-wrap:anywhere;
+    text-align:right;
+  }
+  .folio-expand svg {flex:none}
+  .folio-stage::after {inset:-2% 0 58% -8%}
+  .folio-stage::before {
+    content:"";
+    background:radial-gradient(ellipse 42% 17% at 25% 15%,#dfbf7624,transparent);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .botanical-review .proof-list button,.folio-expand {transition:none}
+}

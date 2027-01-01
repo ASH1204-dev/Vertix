@@ -1,3 +1,4 @@
+import { guestIdentity, expireGuest } from './guest'
 import { demoService } from './demo'
 import { createHttpService } from './http'
 import { onlineIdentity, onlineMode } from './onlineSession'
@@ -7,7 +8,8 @@ export const demoMode = import.meta.env.VITE_WORKSPACE_MODE === 'demo'
 const localBrowser = typeof location !== 'undefined' && ['localhost','127.0.0.1'].includes(location.hostname)
 const endpoint = import.meta.env.VITE_API_BASE_URL || (onlineMode ? '' : 'http://127.0.0.1:8000/api/v1')
 export const liveService = createHttpService(onlineMode || localBrowser ? endpoint : '', onlineMode ? {
-  session:onlineIdentity,
+  session:()=>onlineIdentity() ?? guestIdentity(),
+  unauthorized:expireGuest,
   consent:() => window.confirm('Groq will receive extracted text from this document. Continue only if it is non-sensitive, contains no personal or confidential data, and you have permission to share it.'),
 } : undefined)
 export { onlineMode }

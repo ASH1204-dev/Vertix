@@ -5,6 +5,7 @@ import { Swap, Tick, Skeleton, notify } from '../components/Motion'
 import { Check, Download } from 'lucide'
 import { StateIcon } from '../components/StateIcon'
 import { useActionFeedback } from '../hooks/useActionFeedback'
+import { ensureGuest, guestMode } from '../services/guest'
 import { useIntakeActions } from '../components/IntakeActions'
 import { FileDrop } from '../components/FileDrop'
 import type { InputSource } from '../hooks/Intake'
@@ -55,8 +56,8 @@ function SourceControls({ documents, selected, select, add, busy }: Pick<Props, 
   return <div className="draft-stack">
     {!busy && <FileDrop onFiles={intake.drop} />}
     <label className="stack-field">Source document
-      <select disabled={busy || intake.busy} value={selected?.id ?? ''} onChange={event => select(event.target.value)}>
-        <option value="" disabled>Choose a saved source</option>
+      <select disabled={busy || intake.busy || !documents.length} value={selected?.id ?? ''} onChange={event => select(event.target.value)}>
+        <option value="" disabled>{documents.length?'Choose a source':'Upload a file or paste text'}</option>
         {documents.map(document => <option key={document.id} value={document.id}>{document.name}</option>)}
       </select>
     </label>
@@ -160,7 +161,7 @@ export default function Transformation({ documents, selected, select, add }: Pro
   const lastSave = useRef<{id:string; phase?:string}>({id:''})
   useEffect(() => {
     if (id && id === lastSave.current.id && lastSave.current.phase === 'saving') {
-      if (phase === 'saved') notify('Changes saved.')
+      if (phase === 'saved') notify(guestMode()?'Updated for this guest session.':'Changes saved.')
       if (phase === 'failed') notify('Save failed.',true)
     }
     lastSave.current = {id,phase}
@@ -216,6 +217,7 @@ export default function Transformation({ documents, selected, select, add }: Pro
 
   async function start(useSource: boolean) {
     if (task.current || (useSource && !source)) return
+    if (!await ensureGuest('archive') || task.current) return
     const controller = new AbortController()
     task.current = controller
     setRunning(true)
@@ -247,14 +249,16 @@ export default function Transformation({ documents, selected, select, add }: Pro
     {viewError?.id === id ? <div role="alert">
       <p>{viewError.message}</p><button className="text-link" type="button" onClick={() => setReload(value => value + 1)}>Retry</button>
     </div> : <Skeleton label="Opening saved document…"/>}
-    <div className="actions"><Link className="text-link" to="/workspace/history">Document history</Link></div>
+    <div className="actions">{guestMode()?<span className="small">Guest draft · Export before leaving</span>:<Link className="text-link" to="/workspace/history">Document history</Link>}</div>
   </Panel>
 
   return <>
+    {!record && <div className="binding-title"><h1>Transform <i>into</i> {target==='invoice'?'an':'a'} <i>{target}.</i></h1>
+      <p>{source ? 'Review the original before creating your draft.' : 'Choose a source to extract from, or start with blank fields.'}</p></div>}
     {record ? <Panel title={record.name} actions={<StatusPill>{draftStatusLabels[record.status]}</StatusPill>}>
       <div className="history-meta"><span>{capital(record.target)}</span><time dateTime={record.modified_at}>{new Date(record.modified_at).toLocaleString()}</time></div>
       <div className="actions">
-        <Link className="text-link" to="/workspace/history">Document history</Link>
+        {guestMode()?<span className="small">Guest draft · Export before leaving</span>:<Link className="text-link" to="/workspace/history">Document history</Link>}
         <Link className="text-link" to={'/workspace/transform?type=' + record.target} onClick={() => setViewChoice(undefined)}>New document</Link>
       </div>
     </Panel> : <Panel title="Choose source and output">
@@ -274,7 +278,8 @@ export default function Transformation({ documents, selected, select, add }: Pro
         </div>
       </div>
     </Panel>}
-    <div className="segmented" role="group" aria-label="Document views">
+    {!record && source && <DocumentPreview key={source.id} document={source}/>}
+    {record && <><div className="segmented" role="group" aria-label="Document views">
       {([['source','Original source'],['extracted','Extracted information'],['generated','Generated preview']] as const).map(([id,label]) =>
         <button type="button" key={id} aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
     </div>
@@ -291,7 +296,7 @@ export default function Transformation({ documents, selected, select, add }: Pro
           ? sourceError || (record.source_id ? 'Opening the saved source…' : 'The original file was removed. Its extracted evidence is retained.')
           : 'Choose a source, upload a file or paste your text.'}</p></Panel>)}
       <Panel title="Edit generated document" actions={session && <span className="draft-save small" role="status" data-state={session.phase}>
-        {phase === 'saved' && <Tick/>}<Swap text={({ saving:'Saving…', saved:'Saved', failed:'Save failed' } as const)[session.phase]}/>
+        {phase === 'saved' && <Tick/>}<Swap text={({ saving:'Saving…', saved:guestMode()?'Temporary draft':'Saved', failed:'Save failed' } as const)[session.phase]}/>
       </span>}>
         {record && session && checked ? <>
           {session.phase === 'failed' && <div className="notice">
@@ -314,6 +319,6 @@ export default function Transformation({ documents, selected, select, add }: Pro
             pageCount={pageInfo?.file === output.pdf ? pageInfo?.count ?? 0 : 0} active={exportTask} />
         </> : <p className="empty-state">Choose a document type and create a draft.</p>}
       </Panel>
-    </div>
+    </div></>}
   </>
 }

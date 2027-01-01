@@ -5,6 +5,7 @@ import { Check, Download } from 'lucide'
 import { StateIcon } from '../components/StateIcon'
 import { useActionFeedback } from '../hooks/useActionFeedback'
 import type { Document, ExtractionReport } from '../services/contracts'
+import { guestMode } from '../services/guest'
 import { demoMode, errorMessage, liveService } from '../services/workspace'
 import type { PipelineRun } from './Pipeline'
 import { downloadFile } from './organizeText'
@@ -38,7 +39,7 @@ export function ProcessingAction({ document, run, start }: { document: Document;
       <button type="button" className="button button-primary" disabled={run.status === 'running'} onClick={start}>
         <Swap text={running ? 'Extracting…' : resume ? 'Check processing' : document.fields ? 'Process again' : 'Extract information'}/>
       </button>
-      {active && run.events.length > 0 && <Link to="/workspace/pipeline" className="text-link">View processing log</Link>}
+      {active && !guestMode() && run.events.length > 0 && <Link to="/workspace/pipeline" className="text-link">View processing log</Link>}
     </div>
     {running && <div className="flow-progress">
       <progress max={100} value={event?.progress} aria-label="Extraction progress" />

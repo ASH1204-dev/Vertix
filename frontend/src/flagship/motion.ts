@@ -8,10 +8,10 @@ export const ease = (t: number, a = 0, b = 1) => {
   return f * f * (3 - 2 * f)
 }
 
-export function resolution(canvas: HTMLCanvasElement, pixels = 2073600) {
+export function resolution(canvas: HTMLCanvasElement, pixels = 3317760) {
   const w = canvas.clientWidth || 1,
     h = canvas.clientHeight || 1
-  const scale = Math.min(devicePixelRatio, 1.6, Math.sqrt(pixels / (w * h)))
+  const scale = Math.min(devicePixelRatio, 2, Math.sqrt(pixels / (w * h)))
   canvas.width = Math.round(w * scale)
   canvas.height = Math.round(h * scale)
 }
@@ -34,24 +34,9 @@ export function filmProgress(film: Film, p: number) {
       return p + 0.28 * p * p * (1 - p)
   }
 }
-const seen = new Set<Film>()
-function watched(film: Film) {
-  try {
-    return seen.has(film) || localStorage.getItem('vertix-film-' + film) === 'seen'
-  } catch {
-    return seen.has(film)
-  }
-}
-function remember(film: Film) {
-  if (seen.has(film)) return
-  seen.add(film)
-  try {
-    localStorage.setItem('vertix-film-' + film, 'seen')
-  } catch {
-    /* private window */
-  }
-}
-
+// Only remember completed history entries for this page lifetime.
+let arrivedAtGateway = false
+const completedEntries = new Set<string>()
 function paintCue(node: HTMLElement, fraction: number) {
   // Keep progress local to the cue. Inheriting a property through the whole
   // product would invalidate every field and every SVG node on each scroll.
@@ -62,9 +47,11 @@ function paintCue(node: HTMLElement, fraction: number) {
 export function useFilm(film: Film, enabled = true) {
   const { reduced, preferences } = usePreferences()
   const location = useLocation()
+  const key = location.key + '/' + film
   const [requested, play] = useState<boolean>(() =>
     Boolean(
-      enabled && !reduced && !watched(film) && (film === 'ascent' || location.state?.cinematic === film),
+      enabled && !reduced && !completedEntries.has(key) &&
+      (film === 'ascent' ? (!arrivedAtGateway && !location.state?.gateway) || location.state?.cinematic === film : location.state?.cinematic === film),
     ),
   )
   const [arrived, setArrived] = useState(false)
@@ -87,11 +74,12 @@ export function useFilm(film: Film, enabled = true) {
     [film],
   )
   const finish = useCallback(() => {
-    remember(film)
+    if (film === 'ascent') arrivedAtGateway = true
+    completedEntries.add(key)
     play(false)
     setArrived(false)
     value.current = 0
-  }, [film])
+  }, [film,key])
   const replay = () => {
     driver.current?.reset()
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -116,7 +104,10 @@ export function useFilm(film: Film, enabled = true) {
       const wasEnd = value.current === 1
       value.current = fraction
       if (wasEnd !== (fraction === 1)) {
-        if (fraction === 1) remember(film)
+        if (fraction === 1) {
+          if(film === 'ascent') arrivedAtGateway = true
+          completedEntries.add(key)
+        }
         setArrived(fraction === 1)
       }
       paint.current?.(filmProgress(film, fraction))
@@ -129,7 +120,7 @@ export function useFilm(film: Film, enabled = true) {
       .catch(() => {
         if (!closed) finish()
       })
-    function key(e: KeyboardEvent) {
+    function onEscape(e: KeyboardEvent) {
       if (e.key === 'Escape' && value.current < 1) finish()
     }
     // Once someone starts working, retire the pin and all cinematic resources.
@@ -140,7 +131,7 @@ export function useFilm(film: Film, enabled = true) {
       if (e.target.closest('input,textarea,select,summary,[contenteditable],.intake-actions,.ps-form button'))
         finish()
     }
-    document.addEventListener('keydown', key)
+    document.addEventListener('keydown', onEscape)
     node.addEventListener('focusin', engage)
     return () => {
       closed = true
@@ -149,13 +140,13 @@ export function useFilm(film: Film, enabled = true) {
       driver.current?.destroy()
       driver.current = null
       node.removeEventListener('focusin', engage)
-      document.removeEventListener('keydown', key)
+      document.removeEventListener('keydown', onEscape)
       delete html.dataset.reel
       history.scrollRestoration = prior
       if (node.isConnected) window.scrollTo({ top: y, behavior: 'instant' })
       value.current = 0
     }
-  }, [active, film, requested, finish, preferences.motion])
+  }, [active, film, requested, finish, key, preferences.motion])
   useLayoutEffect(() => {
     if (!playing) return
     document.documentElement.dataset.film = film

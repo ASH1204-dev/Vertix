@@ -46,7 +46,7 @@ export function Signature() {
   const { pathname, hash } = useLocation()
   const node = useRef<HTMLAnchorElement>(null)
   const home = pathname === '/' && !['#example', '#main'].includes(hash)
-  const product = ['/workspace/new', '/presentations'].includes(pathname.replace(/\/$/, ''))
+  const product = ['/workspace/new', '/workspace/transform', '/presentations'].includes(pathname.replace(/\/$/, ''))
   useLayoutEffect(() => {
     const mark = node.current!
     const pause = () => mark.style.setProperty('--running', document.hidden ? 'paused' : 'running')
@@ -58,6 +58,7 @@ export function Signature() {
     <Link
       id="signature"
       to="/"
+      state={{gateway:true}}
       ref={node}
       aria-label="Vertix home"
       hidden={!home && !product}

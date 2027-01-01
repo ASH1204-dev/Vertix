@@ -12,7 +12,7 @@ export function WorkspaceAccount() {
   const { session, recovery } = useAccount()
   const [message, setMessage] = useState('')
   return <div className="sidebar-footer">
-    <StatusPill>{demoMode ? 'Demo mode' : onlineMode ? 'Online Mode' : 'Local Mode'}</StatusPill>
+    <StatusPill>{demoMode ? 'Demo mode' : onlineMode ? 'Private workspace' : 'Local Mode'}</StatusPill>
     {session && !recovery
       ? <button className="text-link" type="button" onClick={() => {
         void supabase?.auth.signOut({ scope:'local' }).then(({error}) => setMessage(error?.message ?? ''), () => setMessage('Could not sign out. Retry when connected.'))

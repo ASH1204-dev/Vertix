@@ -105,10 +105,10 @@ export function DocumentPreview({ document, highlight = false, quote, evidencePa
       <div ref={frame} className="reader-frame">
         <div className="panel-head viewer-head">
           <h2 title={document.name}><FileText size={17} aria-hidden="true" /><span>{document.name}</span></h2>
-          <div className="viewer-page mono">
-            {pdf && <button type="button" className="icon-button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></button>}
+          <div className={pdf && pageCount>1 ? 'viewer-page mono':'sr-only'}>
+            {pdf && pageCount>1 && <button type="button" className="icon-button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></button>}
             <span aria-live="polite"><span className="sr-only">Page </span>{page} / {pdf ? pageCount || '–' : 1}</span>
-            {pdf && <button type="button" className="icon-button" aria-label="Next page" disabled={page >= pageCount} onClick={() => setPage(page + 1)}><ChevronRight size={15} /></button>}
+            {pdf && pageCount>1 && <button type="button" className="icon-button" aria-label="Next page" disabled={page >= pageCount} onClick={() => setPage(page + 1)}><ChevronRight size={15} /></button>}
           </div>
           <div className="viewer-tools">
             {mimeType !== 'text/plain' && <>{(['page', 'width'] as const).map(mode => {
@@ -119,7 +119,7 @@ export function DocumentPreview({ document, highlight = false, quote, evidencePa
               </button>
             })}
             <button type="button" aria-label="Zoom out" title="Zoom out" className="icon-button" disabled={zoom <= 50} onClick={() => setZoom(zoom - 25)}><Minus size={15} /></button>
-            <span className="mono" aria-live="polite" title={'Relative to fit to ' + fit}>{zoom}%</span>
+            <span className={zoom===100?'sr-only':'mono'} aria-live="polite" title={'Relative to fit to ' + fit}>{zoom}%</span>
             <button type="button" aria-label="Zoom in" title="Zoom in" className="icon-button" disabled={zoom >= 400} onClick={() => setZoom(zoom + 25)}><Plus size={15} /></button>
             </>}
             <button ref={expandButton} type="button" className="icon-button" aria-expanded={expanded}

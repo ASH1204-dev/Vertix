@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {Link} from 'react-router-dom'
 import {ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Download, ImagePlus, Play, Plus, Redo2, RefreshCw, Trash2, Undo2, X} from 'lucide-react'
+import {ensureGuest, guestMode} from '../../services/guest'
 import {LightSwitch} from '../../components/LightSwitch'
 import {Artboard} from './Artboard'
 import {writeSlide} from './generation'
@@ -196,7 +197,7 @@ export function Editor({initial,plan,consent,reset}:Props){
       <span className="mark-reserve" aria-hidden="true"/>
       <button onClick={reset}>New presentation</button>
       <LightSwitch/>
-      <Link className="editor-library" to="/workspace">Workspace</Link>
+      <Link className="editor-library" to={guestMode()?'/login?product=studio':'/workspace'}>{guestMode()?'Sign in':'Workspace'}</Link>
       <div className="ps-tools">
         <button className="icon-button" disabled={!!busy||!past.length} aria-label="Undo" onClick={undo}><Undo2 size={16}/></button>
         <button className="icon-button" disabled={!!busy||!future.length} aria-label="Redo" onClick={redo}><Redo2 size={16}/></button>
@@ -293,6 +294,7 @@ export function Editor({initial,plan,consent,reset}:Props){
         {s.video&&<details open><summary>Further learning</summary><a href={s.video.url} target="_blank" className="ps-media" rel="noreferrer">{s.video.thumbnail&&<img src={s.video.thumbnail} alt="" referrerPolicy="no-referrer"/>}{movieText(s.video)}</a></details>}
         {!sample&&<><label>Revise with AI<input maxLength={160} value={direction} onChange={e=>setDirection(e.target.value)} placeholder="Use a simpler example"/></label>
         <button className="button" onClick={()=>void run('Regenerating slide',async signal=>{
+          if(!await ensureGuest('studio') || signal.aborted)return
           const next=await writeSlide(plan,s,{signal,consent,progress:setBusy},direction)
           signal.throwIfAborted();update({...next,edited:false});setDirection('')
         })}><RefreshCw size={15}/>Regenerate slide</button></>}

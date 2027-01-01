@@ -7,6 +7,8 @@ import { onlineGeneration, onlineMode, subscribeOnline } from './services/online
 
 import { readLight, setLight } from './components/LightSwitch'
 
+import { GuestNotice } from './components/GuestNotice'
+import './styles/productIdentity.css'
 import { Signature } from './flagship/Signature'
 const Crossing = lazy(()=>import('./flagship/Crossing'))
 const Home = lazy(() => import('./pages/Home'))
@@ -59,5 +61,5 @@ export function App() {
   useEffect(() => {
     if (onlineMode) void import('./services/account')
   }, [])
-  return <PreferencesProvider><IntakeProvider key={identity}><AppRoutes /><Toasts /></IntakeProvider></PreferencesProvider>
+  return <PreferencesProvider><IntakeProvider key={identity}><AppRoutes /><GuestNotice/><Toasts /></IntakeProvider></PreferencesProvider>
 }

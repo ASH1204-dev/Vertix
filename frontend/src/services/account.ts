@@ -26,7 +26,7 @@ export const supabase = config && createClient<Database>(config.url, config.key,
   auth:{ persistSession:false, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit' },
 })
 
-let account: { session: Session | null; recovery: boolean } = { session:null, recovery:false }
+let account: { session: Session | null; recovery: boolean; ready:boolean } = { session:null, recovery:false, ready:!supabase }
 const listeners = new Set<() => void>()
 const snapshot = () => account
 function subscribe(callback: () => void) {
@@ -36,7 +36,7 @@ function subscribe(callback: () => void) {
 const authChange = supabase?.auth.onAuthStateChange((event, session) => {
   const recovery = event === 'PASSWORD_RECOVERY' ||
     (!!session && account.recovery && event !== 'USER_UPDATED' && event !== 'SIGNED_IN')
-  account = { session, recovery }
+  account = { session, recovery, ready:true }
   const verified = session && !recovery && session.user.email_confirmed_at && !session.user.is_anonymous
   setOnlineIdentity(verified ? session.user.id : undefined, verified ? session.access_token : undefined)
   for (const callback of listeners) callback()

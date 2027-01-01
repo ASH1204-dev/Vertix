@@ -353,9 +353,12 @@ export function createPress(stage) {
       ')'
     )
   }
+  // Rasterize SVG print at projected resolution before the camera transform.
+  // A fixed 600px composited layer blurs the invoice on its macro shot.
+  const density = [1,1,1]
   function place(i, q, opacity = 1, layer = 2) {
     let s = leaves[i].style
-    if (opacity > 0) s.transform = project(q)
+    if (opacity > 0) s.transform = project(q) + ' scale(' + 1 / density[i] + ')'
     s.opacity = opacity
     s.zIndex = layer
   }
@@ -376,6 +379,15 @@ export function createPress(stage) {
     W = stage.clientWidth
     H = stage.clientHeight
     whole = Math.max(W, H * 1.24)
+    const dpr = globalThis.devicePixelRatio || 1
+    leaves.forEach((node,i) => {
+      const maxWidth = i ? Math.min(H*1.5,W*1.32) : W*2.47
+      const limit = i ? 1800 : 3300
+      const factor = Math.max(1, Math.min(Math.ceil(maxWidth/150)/4,limit/(600*dpr)))
+      density[i] = factor
+      node.style.width = 600*factor+'px'
+      node.style.height = 488*factor+'px'
+    })
     let last = land.offsetTop + land.offsetHeight,
       cy = (last + H * 0.91) * 0.5 + H * 0.022
     let unit = Math.max(1, Math.min(W * 0.293, (H * 0.914 - last) * 0.912))

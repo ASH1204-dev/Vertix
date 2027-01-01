@@ -40,8 +40,8 @@ for (const experience of ['bauhaus','sakura']) {
   test(experience+' requires a full hold and cancels on release or blur', async ({page}) => {
     await page.goto('/workspace/documents')
     if (experience === 'sakura') {
-      await page.getByRole('button',{name:'Switch to dusk'}).click()
-      await expect(page.locator('html')).toHaveAttribute('data-experience','dusk')
+      await page.getByRole('button',{name:'Switch to daylight'}).click()
+      await expect(page.locator('html')).toHaveAttribute('data-experience','atlas')
     }
     const remove = page.getByRole('button',{name:/^Remove /}).first()
     await expect(remove).toBeVisible()

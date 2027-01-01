@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Activity, ArrowRight, Braces, ChevronDown, ChevronRight, CircleCheck, FileText, GitFork, LayoutGrid, PanelLeftClose, Search, Settings2, Sparkles, FileOutput, History } from 'lucide-react'
 import { Menu, X } from 'lucide'
 import { SearchCloseIcon, StateIcon } from '../components/StateIcon'
@@ -7,7 +7,7 @@ import { Brand } from '../components/Brand'
 import { Presentation } from 'lucide-react'
 import { Masthead } from '../components/Masthead'
 import { LightSwitch } from '../components/LightSwitch'
-import { Documents, DocumentSelect, Extraction, Panel, ReviewEditor } from '../features/DocumentTools'
+import { Documents, DocumentSelect, Extraction, ReviewEditor } from '../features/DocumentTools'
 import { Pipeline } from '../features/Pipeline'
 import type { PipelineRun } from '../features/Pipeline'
 import { Playground, Settings } from '../features/Configuration'
@@ -21,6 +21,7 @@ import type { InputSource } from '../hooks/Intake'
 import type { Document, Fields, Review } from '../services/contracts'
 import { demoMode, errorMessage, liveService, onlineMode, serviceFor, uploadService } from '../services/workspace'
 import { useAccount } from '../services/account'
+import { guestIdentity, guestMode } from '../services/guest'
 import { CloudLibrary, WorkspaceAccount } from '../features/CloudLibrary'
 
 const DocumentHistory = lazy(() => import('../features/DocumentHistory'))
@@ -52,17 +53,13 @@ const route = (path: string) => '/workspace' + (path ? '/' + path : '')
 const idle: PipelineRun = { status: 'idle', events: [] }
 
 export default function Workspace() {
-  const { session, recovery } = useAccount()
-  if (onlineMode && (recovery || !session?.user.email_confirmed_at || session.user.is_anonymous)) {
-    return <main className="auth-page">
-      <LightSwitch />
-      <Link to="/" className="brand-link"><Brand /></Link>
-      <Panel title="Online Mode">
-        <p>Sign in with a confirmed email to access your private workspace.</p>
-        <Link to="/login" className="button button-primary">Sign in</Link>
-      </Panel>
-    </main>
-  }
+  const { session, recovery, ready } = useAccount()
+  const {pathname}=useLocation()
+  const isCreation=/^\/workspace\/(new|transform)\/?$/.test(pathname)
+  if(onlineMode && !ready)return <p className="route-loading" role="status">Opening archive…</p>
+  if(onlineMode && recovery)return <Navigate to="/reset-password" replace/>
+  if(onlineMode && (!session?.user.email_confirmed_at || session.user.is_anonymous) && !isCreation)
+    return <Navigate to="/login" state={{privateWorkspace:true}} replace/>
   return <WorkspaceContents />
 }
 
@@ -126,7 +123,7 @@ function WorkspaceContents() {
   }, [])
 
   useEffect(() => {
-    if (demoMode) return
+    if (demoMode || (guestMode() && !guestIdentity())) return
     const request = new AbortController()
     void liveService.list(request.signal).then(saved => {
       setDocuments(existing => mergeDocuments(existing, saved))
@@ -134,7 +131,7 @@ function WorkspaceContents() {
     return () => request.abort()
   }, [])
 
-  const focused = current?.path === 'new'
+  const focused = current?.path === 'new' || current?.path === 'transform'
   const currentFile = source?.kind === 'file' ? documents.find(item => item.id === source.document.id) : undefined
   useEffect(() => {
     if (source?.kind === 'file' && currentFile && currentFile !== source.document) setSource({kind:'file',document:currentFile})
@@ -234,7 +231,7 @@ function WorkspaceContents() {
   }
 
   const command = <button ref={searchTrigger} type="button" className="button command-button" aria-label="Search workspace" aria-haspopup="dialog" onClick={event => { pointerSearch.current = event.detail > 0; setSearch(true) }}><Search size={16} /><span>Search</span> <kbd>Ctrl K</kbd></button>
-  return <div ref={workspace} data-focus={focused} onPointerDownCapture={orientPicker} onKeyDownCapture={orientPicker} data-section={['new','extraction','transform','review'].includes(current?.path ?? '') ? 'extraction' : 'library'} className={'workspace' + (sidebar ? ' workspace-collapsed' : '')}>
+  return <div ref={workspace} data-focus={focused} onPointerDownCapture={orientPicker} onKeyDownCapture={orientPicker} data-page-kind={current?.path} data-section={['new','extraction','transform','review'].includes(current?.path ?? '') ? 'extraction' : 'library'} className={'workspace' + (sidebar ? ' workspace-collapsed' : '')}>
     <a href="#workspace-content" className="skip-link">Skip to workspace content</a>
     {!focused && <aside ref={menu} id="workspace-navigation" className={'workspace-sidebar' + (mobileNav ? ' sidebar-open' : '')}>
       <div className="workspace-brand">
@@ -248,7 +245,7 @@ function WorkspaceContents() {
             <NavLink end={!path} key={path} to={route(path)} title={label} onClick={()=>{setMobileNav(false);setQuery('')}}>
               <Icon size={18}/><span>{label}</span>
             </NavLink>),
-          group.label === 'Create' && <NavLink key="slides" to="/presentations" title="Presentation Studio"><Presentation size={18}/><span>Presentation Studio</span></NavLink>,
+
         ])}
         <button type="button" className="advanced-toggle" aria-expanded={advancedOpen} aria-label="Advanced tools" onClick={() => setAdvanced(!advancedOpen)}>
           <ChevronDown size={17} /><span>Advanced tools</span>
@@ -293,7 +290,7 @@ function WorkspaceContents() {
     </div>
     {search && <Dialog trigger={searchTrigger} title="Go to a workspace page" closeIcon={<SearchCloseIcon animate={pointerSearch.current} />} onClose={() => { setSearch(false); setQuery('') }}>
       <label className="field-icon"><Search size={16} /><input type="search" aria-label="Search workspace pages" placeholder="Type a page name" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-      <ul className="command-results">{searchResults.map(({ path, label, icon: Icon }) => <li key={path}><Link to={path === 'slides' ? '/presentations' : route(path)} onClick={() => { setSearch(false); setQuery('') }}><Icon size={17} /> {label}<ArrowRight size={14} /></Link></li>)}</ul>
+      <ul className="command-results">{searchResults.map(({ path, label, icon: Icon }) => <li key={path}><Link to={path === 'slides' ? '/presentations' : route(path)} state={path==='slides'?{cinematic:'breakaway'}:undefined} onClick={() => { setSearch(false); setQuery('') }}><Icon size={17} /> {label}<ArrowRight size={14} /></Link></li>)}</ul>
       {!searchResults.length && <p className="empty-state">No matching workspace pages.</p>}
     </Dialog>}
   </div>

@@ -36,7 +36,7 @@ test('sample deep links open the right evidence and restore keyboard focus',asyn
   await expect(page.locator('.proof-label')).toHaveText('Synthetic contract')
   await page.getByRole('textbox',{name:'Scope'}).fill('Revised scope')
   await expect(page.getByText('1 edited')).toBeVisible()
-  await page.getByRole('button',{name:'Switch to dusk'}).click()
+  await page.getByRole('button',{name:'Switch to daylight'}).click()
   await expect(page.getByRole('textbox',{name:'Scope'})).toHaveValue('Revised scope')
   await page.getByRole('button',{name:'Restore original Scope'}).click()
   await expect(page.getByRole('textbox',{name:'Scope'})).toBeFocused()

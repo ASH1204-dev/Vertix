@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('online workspace requires sign-in and consent without contacting localhost', async ({page}) => {
+test('guest creation, private library gate, cinematic account return and processing consent', async ({page}) => {
   const owner = '0cc570a4-1b73-45d3-93bb-6385c9e58a7f'
   const source = 'ecb351b0-9fec-4d8b-941f-f495d39bf910'
   const job = '0c572d1d-52f3-444a-af8d-19462dc83a86'
@@ -53,15 +53,21 @@ test('online workspace requires sign-in and consent without contacting localhost
   })
 
   await page.goto('/workspace/transform?type=report')
-  await expect(page.getByText('Sign in with a confirmed email to access your private workspace.')).toBeVisible()
-  await page.getByRole('link',{name:'Sign in',exact:true}).click()
+  await expect(page.getByRole('combobox',{name:'Output type'})).toHaveValue('report')
+  await page.getByRole('button',{name:'Paste text'}).click()
+  await expect(page.getByRole('button',{name:'Continue as guest'})).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.goto('/workspace/history')
+  await expect(page).toHaveURL(/\/login$/)
   await page.getByRole('textbox',{name:'Email',exact:true}).fill('synthetic@example.invalid')
   await page.getByLabel('Password',{exact:true}).fill('synthetic-browser-password')
   await page.getByRole('button',{name:'Sign in',exact:true}).click()
-  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible()
-  await page.getByRole('button',{name:'Switch to dusk'}).click()
+  await page.getByRole('button',{name:'Skip Nocturne Ascent'}).click()
+  await page.getByRole('link',{name:/Document Extraction/}).click()
+  await page.getByRole('button',{name:'Skip Focus'}).click()
   await expect(page.locator('html')).toHaveAttribute('data-experience','dusk')
-  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Switch to daylight'}).click()
+  await expect(page.locator('html')).toHaveAttribute('data-experience','atlas')
   await page.getByRole('link',{name:'Transform',exact:true}).click()
   await page.getByRole('combobox',{name:'Output type'}).selectOption('report')
   await page.getByRole('button',{name:'Paste text',exact:true}).click()
@@ -80,7 +86,8 @@ test('online workspace requires sign-in and consent without contacting localhost
   await page.getByRole('button',{name:'Generate draft',exact:true}).click()
   await expect(page.getByText('Mocked Groq limit reached. Retry later.')).toBeVisible()
   expect(posted).toBe(1)
+  await page.getByRole('link',{name:'Workspace',exact:true}).click()
   await page.getByRole('button',{name:'Sign out',exact:true}).click()
-  await expect(page.getByText('Sign in with a confirmed email to access your private workspace.')).toBeVisible()
+  await expect(page).toHaveURL(/\/login$/)
   expect(localhost).toEqual([])
 })
