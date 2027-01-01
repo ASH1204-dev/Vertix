@@ -20,7 +20,6 @@
   }
   html .ps .ps-playback {opacity:.95;bottom:max(10px,env(safe-area-inset-bottom))}
   html .ps .ps-thumbs {scroll-snap-type:x proximity;scroll-padding:12px}
-  html .ps.ps-editor .ps-grid {align-content:start;grid-auto-rows:max-content}
   html .ps.ps-editor .ps-rail {align-self:start;min-height:0}
   html .ps.ps-editor .ps-center {min-height:0}
   html .guest-notice {max-height:calc(100dvh - 24px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain}
@@ -84,5 +83,6 @@
   html .ps.ps-editor .ps-rail {padding-bottom:0}
   html .ps.ps-editor .ps-thumbs {padding-block:0 6px}
   html .account-entry header, html .workspace .atlas-head, html .ps .atlas-head,
-  html .ps.ps-editor .ps-top {padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+  html .ps.ps-editor .ps-top {padding-inline:max(3%,env(safe-area-inset-left)) max(3%,env(safe-area-inset-right))}
+  html #signature.signature-product:has(~ .ps-editor) {left:max(3%,env(safe-area-inset-left))}
 }
