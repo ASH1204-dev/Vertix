@@ -28,7 +28,7 @@
 .folio-cover img{position:absolute;inset:auto 0 1% auto;width:92%;height:66%;object-fit:contain;object-position:right bottom}
 .folio-cover span{position:absolute;top:12%;left:13%;font:440 min(4.6vw,7.1vh)/.92 VSer,serif;letter-spacing:-.05em;text-shadow:0 1px #020802}
 .projector .account-plate{background:linear-gradient(153deg,#160b44,#6331fb 43%,#3108bf 64%,#01010d 93%);align-content:center;color:#f2ede5}
-.projector .account-plate span{font:900 7.4vw/.9 VSans,sans-serif;text-transform:uppercase;letter-spacing:-.05em;font-stretch:62%;font-variation-settings:'wdth' 62;transform:scaleX(.88);position:relative;z-index:1;margin-bottom:min(26vw,46vh);text-shadow:0 2px 10px #09032e33}
+.projector .account-plate span{font:900 7.4vw/.9 VSans,sans-serif;text-transform:uppercase;letter-spacing:-.05em;font-variation-settings:'wdth' 62;transform:scaleX(.88);position:relative;z-index:1;margin-bottom:min(26vw,46vh);text-shadow:0 2px 10px #09032e33}
 .projector .account-plate i{position:absolute;top:calc(50% + 6vw);left:12%;font:italic 420 11vw/1 VSer,serif;letter-spacing:-.07em;z-index:1}
 .projector .account-plate img{position:absolute;width:84%;max-height:72%;object-fit:contain;transform:rotate(-10deg)}
 .account-desk{display:grid;place-items:center;padding:96px 36px 60px}

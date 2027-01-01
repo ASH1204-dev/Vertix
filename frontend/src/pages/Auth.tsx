@@ -53,7 +53,7 @@ export default function Auth({ mode }: { mode: AuthMode }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const email = String(form.get('email') ?? '')
+    const email = String(form.get('email') ?? '').trim()
     const password = String(form.get('password') ?? '')
     if ((mode === 'signup' || changing) && password !== form.get('confirm')) {
       setMessage('Passwords must match.')

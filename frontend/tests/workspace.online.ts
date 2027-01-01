@@ -91,3 +91,26 @@ test('guest creation, private library gate, cinematic account return and process
   await expect(page).toHaveURL(/\/login$/)
   expect(localhost).toEqual([])
 })
+
+test('recovery callback stays on the new password form until the update succeeds', async ({page})=>{
+  const email='synthetic@example.invalid'
+  const user={id:'0cc570a4-1b73-45d3-93bb-6385c9e58a7f',email,email_confirmed_at:'2026-12-16T00:00:00Z',role:'authenticated',aud:'authenticated',is_anonymous:false,app_metadata:{},user_metadata:{}}
+  const headers={'access-control-allow-origin':'http://127.0.0.1:5176',
+    'access-control-allow-methods':'GET, PUT, OPTIONS',
+    'access-control-allow-headers':'authorization, apikey, content-type, x-client-info, x-supabase-api-version'}
+  let updated=false
+  await page.route('https://vertixtest.supabase.co/auth/v1/**',async route=>{
+    const method=route.request().method()
+    if(method==='OPTIONS')return route.fulfill({status:204,headers})
+    if(method==='PUT')updated=true
+    await route.fulfill({headers,json:user})
+  })
+  await page.goto('/reset-password#access_token=synthetic-test&refresh_token=synthetic-refresh&token_type=bearer&expires_in=3600&type=recovery')
+  await page.getByLabel('Password',{exact:true}).fill('synthetic-browser-update')
+  await page.getByLabel('Confirm password',{exact:true}).fill('synthetic-browser-update')
+  await expect(page.getByRole('button',{name:'Update password'})).toBeEnabled()
+  expect(updated).toBe(false)
+  await page.getByRole('button',{name:'Update password'}).click()
+  await expect(page.getByRole('button',{name:'Skip Nocturne Ascent'})).toBeVisible()
+  expect(updated).toBe(true)
+})
