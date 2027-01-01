@@ -27,7 +27,7 @@ export function Playback({ state, name }: { state: FilmState; name: string }) {
           </>
         )}
       </button>
-      {state.playing && (
+      {state.playing && state.painted && (
         <div className="scroll-instruction" aria-hidden="true">
           <ArrowDown size={16} strokeWidth={1.6} />
           Scroll to {state.film === 'focus' ? 'unfold' : state.film === 'breakaway' ? 'ride' : 'ascend'}

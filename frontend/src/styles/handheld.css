@@ -1,0 +1,88 @@
+/* Keep native editing, touch targets and device insets independent of the film scale. */
+@media (pointer:coarse), (max-width:760px) {
+  html .workspace :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file])),
+  html .account-entry :is(input,textarea),
+  html .ps :is(select,textarea,input:not([type=checkbox],[type=radio],[type=file])) {
+    font-size:16px;
+    scroll-margin-block:80px 20dvh;
+  }
+  html .workspace :is(.icon-button,.atlas-menu,.light-switch,.command-button),
+  html .account-entry .password-control button,html .ps .ps-tools button,
+  html .ps.ps-editor .ps-toolbar button,html .folio-reader-controls button {
+    min-height:44px;
+    min-width:44px;
+  }
+  html .ps .ps-stage .ps-direct {
+    /* A full-width editor keeps short labels usable with a software keyboard. */
+    left:0!important;top:0!important;width:100%!important;
+    height:min(132px, 100%)!important;font-size:17px!important;
+    line-height:1.35;padding:10px;z-index:4;
+  }
+  html .ps .ps-playback {opacity:.95;bottom:max(10px,env(safe-area-inset-bottom))}
+  html .ps .ps-thumbs {scroll-snap-type:x proximity;scroll-padding:12px}
+  html .ps.ps-editor .ps-grid {align-content:start;grid-auto-rows:max-content}
+  html .ps.ps-editor .ps-rail {align-self:start;min-height:0}
+  html .ps.ps-editor .ps-center {min-height:0}
+  html .guest-notice {max-height:calc(100dvh - 24px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain}
+  html .workspace .draft-stack input {min-width:0}
+  html .workspace .transformation-panes {min-width:0}
+  html .ps .ps-thumbs button {scroll-snap-align:start}
+  html .ps .ps-props,html .workspace .workspace-content,html .account-desk {
+    padding-bottom:max(22px,env(safe-area-inset-bottom));
+  }
+  html .folio-reader {padding:max(0px,env(safe-area-inset-top)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  html .account-entry header {padding-top:env(safe-area-inset-top)}
+  html:not([data-film]) :is(.workspace,.ps) .atlas-head {padding-top:env(safe-area-inset-top)}
+  html:not([data-film]) #signature.signature-product {margin-top:env(safe-area-inset-top)}
+  html .workspace .botanical-review .proof-tools .proof-list button {
+    padding-inline:0;letter-spacing:-.02em;font-size:clamp(11px,3.1vw,15px);
+  }
+  html .folio-stage .folio-expand {font-size:clamp(12px,3.2cqw,14px)}
+  html .workspace .press-stage + .film-replay {
+    top:auto;bottom:env(safe-area-inset-bottom);height:8%;min-height:44px;
+  }
+  html .press-stage .press-footer {bottom:env(safe-area-inset-bottom);min-height:44px}
+  html .press-stage .press-footer a {min-height:44px;display:flex;align-items:center}
+}
+@media(max-width:960px) {
+  html .ps.ps-editor .ps-grid {flex:0 0 auto;align-content:start;grid-auto-rows:max-content}
+}
+@media(max-width:710px) {
+  html .press-stage .press-footer a:last-child {display:none}
+  html .workspace .press-heading .button {font-size:clamp(13px,3.65vw,16px)}
+  html .workspace .press-stage {min-height:0;height:max(560px,100dvh)}
+  html[data-film=focus] .workspace .press-stage {height:100dvh}
+  html .workspace .press-heading {top:max(calc(76px + env(safe-area-inset-top)),12.5svh)}
+  html .ps.launch .ps-form {padding-top:calc(88px + env(safe-area-inset-top))}
+}
+@media(max-width:360px) {
+  html .press-footer span {display:none}
+  html .workspace .press-footer {justify-content:flex-end}
+  html .workspace .botanical-review .proof-tools .proof-list {grid-template-columns:1fr 1.15fr 1fr 1.35fr 1fr}
+  html .ps.ps-editor .ps-top {gap:5px;padding-inline:9px}
+  html .workspace .press-heading .intake-actions .button {padding-inline:7px}
+}
+@media(orientation:landscape) and (max-height:540px) {
+  html .workspace .press-stage,html[data-film=focus] .workspace .press-stage {min-height:0;height:100dvh}
+  html .workspace .press-stage .press-heading {top: max(61px,15svh)}
+  html .workspace .press-stage .press-heading h1 {font-size:min(6vw,9.5svh)}
+  html .workspace .press-heading h1 em {display:inline}
+  html .workspace .press-heading .intake-actions {margin-top:6px}
+  html .workspace .press-heading .button {min-height:44px;font-size:15px;padding-inline:12px}
+  html .workspace .press-heading p {font-size:12px;margin-top:6px}
+  html .press-stage .press-footer,html .workspace .press-stage + .film-replay {font-size:13px;height:44px}
+  html .ps.launch .ps-form {
+    width: min(92%,calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px));
+    grid-template-columns:minmax(0, .78fr) minmax(0,1.22fr);align-items:start;gap:5%;padding:76px 0 60px;
+  }
+  html .ps.launch .studio-heading .ps-tagline {font-size:14px}
+  html .ps.launch .ps-form form {margin:0;min-width:0}
+  html .ps.launch .deck-sample {margin:5px 0;gap:8px}
+  html .ps.launch .ps-drop small {font-size:12px}
+  html .ps.ps-editor .ps-stage:not(.ps-show) .ps-paper {max-width:155dvh;margin-inline:auto}
+  html .ps.ps-editor .ps-rail .ps-thumbs button {width:108px}
+  html .ps.ps-editor .ps-rail {padding-bottom:0}
+  html .ps.ps-editor .ps-thumbs {padding-block:0 6px}
+  html .account-entry header, html .workspace .atlas-head, html .ps .atlas-head,
+  html .ps.ps-editor .ps-top {padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+}

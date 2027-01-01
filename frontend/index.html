@@ -2,16 +2,22 @@
 <html lang="en" data-experience="atlas">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f2f3ec">
   <link rel="preload" href="/figtree/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <style>html{background:#f2f3ec}html[data-experience=dusk]{background:#172928}
+    html[data-entry] #root > .route-loading {
+      margin:0; min-height:100dvh; display:grid; place-items:center; font:500 16px system-ui
+    }
     html[data-entry]:has(#root:empty), html[data-entry]:has(#root > .route-loading),
     html[data-entry] #root > .route-loading { background:#020203; color:#f5ead0 }
     html[data-entry]:has(#root > .route-loading) #signature { visibility:hidden }
   </style>
   <script>
-    if (location.pathname === '/' && !location.hash) document.documentElement.dataset.entry = 'ascent'
+    if (location.pathname === '/' && !location.hash) {
+      document.documentElement.dataset.entry = 'ascent'
+      history.scrollRestoration = 'manual'
+    }
     try {
       document.documentElement.dataset.experience = localStorage.getItem('vertix-light') === 'atlas' ? 'atlas' : 'dusk'
     } catch { document.documentElement.dataset.experience = 'dusk' }

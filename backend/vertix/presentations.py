@@ -38,7 +38,7 @@ class Brief(Record):
     style: Literal['Editorial', 'Academic', 'Minimalist', 'Cinematic', 'Professional']
     audience: str = Field(max_length=80)
     language: Short
-    count: int = Field(ge=0, le=20)
+    count: int = Field(ge=0, le=24)
     graphics: bool
     images: bool
 
@@ -84,13 +84,13 @@ class Plan(Record):
 
 
 class Compose(Plan):
-    previous: list[Annotated[str,Field(max_length=240)]] = Field(default_factory=list,max_length=20)
+    previous: list[Annotated[str,Field(max_length=240)]] = Field(default_factory=list,max_length=24)
     step: Step
     direction: str = Field(default='', max_length=160)
 
 
 class Narrative(Record):
-    headings: list[Short] = Field(min_length=1, max_length=20)
+    headings: list[Short] = Field(min_length=1, max_length=24)
 
 
 class Block(Record):
@@ -317,7 +317,7 @@ async def infer(state, schema, task, data):
 
 async def understand(state, item):
     info = await infer(state, Insight, 'Name the central concept in 2 to 5 words. Summarize the key finding in one sentence. '
-                       'Preserve formulas and values exactly. Use the language of the input.', {'source': item.text})
+                       'Use fewer than 22 words and 150 characters in summary. Omit lengthy formulas and lists. Never round values. Use the language of the input.', {'source': item.text})
     if not safe(info.concept + ' ' + info.summary, item.text):
         anchor = facts(item.text)
         if not anchor:
@@ -335,17 +335,17 @@ def count_for(brief, sections):
         return brief.count
     if brief.output=='guide' and re.search(r'one chapter per (?:source )?page',brief.prompt,re.I):
         pages={s.page for s in sections}
-        if 0 not in pages and 1<=len(pages)<=20:
+        if 0 not in pages and 1<=len(pages)<=24:
             return len(pages)
-        if len(pages)>20:
-            raise VertixError('One chapter per page exceeds 20 chapters. Group related pages or split the PDF.')
+        if len(pages)>24:
+            raise VertixError('One chapter per page exceeds 24 chapters. Group related pages or split the PDF.')
     digits = re.search(r'(?i)\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty)[\s-]*(?:slides?|chapters?)\b', brief.prompt)
     if digits:
         words = 'zero one two three four five six seven eight nine ten'.split()
         value = digits[1].lower()
         n = int(value) if value.isdecimal() else {'fifteen': 15, 'twenty': 20}.get(value) or words.index(value)
-        if not 1 <= n <= 20:
-            raise VertixError('Choose between 1 and 20 slides.')
+        if not 1 <= n <= 24:
+            raise VertixError('Choose between 1 and 24 slides.')
         return n
     if not sections:
         return 11 if brief.output == 'presentation' else 8
@@ -672,7 +672,7 @@ async def compose(state, item):
         'Comparison':'Compare concrete alternatives. Name one per block, with the same criterion for each.',
         'Mind map':'Name a different problem in each block. Explain how to mitigate it.',
         'Process':'Use one short action per block in the order it occurs. Explain what changes at each step.',
-        'Worked example':'Solve one hypothetical problem. Use blocks for the input, reasoning and resulting decision.',
+        'Worked example':'Use the supplied operands. Show the operation and result in order. Do not invent numbers.',
         'Case study':'Give different concrete uses. Name each domain and show the input and the decision.',
         'Summary':'Give rules the audience can apply. Do not repeat the introduction.',
         'Opening':'Define the subject in one sentence. Explain an everyday use. Start directly with the concept.',
@@ -680,7 +680,7 @@ async def compose(state, item):
     task = ('Answer only the current lesson. '+role+
             ' Give three blocks. Each label names a specific idea in 2-4 words. Each detail is one short sentence, '
             'under 14 words. Never label a block Objective, Introduction, Example or Explanation. Use plain text. '
-            'Follow source evidence. No links, statistics or citations. '
+            'Keep source quantities with their units. No unsupported claims, links or citations. '
             + ('Explain why in notes. Add an example and define the term.' if guide else 'Give a teaching example in notes.'))
     warning = ''
     extracted = False

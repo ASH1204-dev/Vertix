@@ -9,6 +9,7 @@ import { readLight, setLight } from './components/LightSwitch'
 
 import { GuestNotice } from './components/GuestNotice'
 import './styles/productIdentity.css'
+import './styles/handheld.css'
 import { Signature } from './flagship/Signature'
 const Crossing = lazy(()=>import('./flagship/Crossing'))
 const Home = lazy(() => import('./pages/Home'))

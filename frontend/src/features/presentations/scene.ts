@@ -1,3 +1,5 @@
+import {brokenFigure,validVideo} from './quality'
+import {renderLesson} from './lectureArt'
 import {validSeries} from './story'
 import { plain, citations, movieText, themes } from './model'
 import type { Deck, Section, Slide } from './model'
@@ -7,7 +9,8 @@ type Box = {x:number;y:number;w:number;h:number}
 export type Label = Box & {kind:'label';lines:string[];size:number;font:string;color:string;bold:boolean;field?:Field;url?:string}
 export type Shape = Box & {kind:'rect'|'ellipse';color:string}
 export type Photo = Box & {kind:'photo';data:string;alt:string}
-export type Item = Label | Shape | Photo
+export type Stroke = Box & {kind:'stroke';points:[number,number][];color:string;weight:number}
+export type Item = Label | Shape | Photo | Stroke
 export type Scene = {height:number;background:string;items:Item[]}
 let measure: CanvasRenderingContext2D | null
 function wrap(text:string, font:string, width:number, preserveWords:boolean){
@@ -73,6 +76,10 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
   }
   const isGuide=deck.output==='guide'
   const height=isGuide?1600:720
+  if(s.video&&!validVideo(s.video.url))s={...s,video:null}
+  if(s.figure&&!brokenFigure(s.figure)&&s.figure.layout===s.layout&&!s.image){
+    return renderLesson({s,deck,index,items,label,rect,height,figure:s.figure})
+  }
   const foot=height-88
   const cover=s.layout==='Opening'
   const source=citations(s,sections)
@@ -355,6 +362,10 @@ export function scene(deck:Deck,s:Slide,index:number,sections:Section[]):Scene {
 export function checkScene(art:Scene){
   const labels=art.items.filter((i):i is Label=>i.kind==='label')
   for(const item of art.items){
+    if(![item.x,item.y,item.w,item.h].every(Number.isFinite)||item.w<=0||item.h<=0)return 'Invalid drawing dimensions.'
+    if(item.kind==='stroke'&&(item.points.length<2||!item.points.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y))))return 'A diagram connector is incomplete.'
+    if(item.kind==='photo'&&!/^data:image\/jpeg;base64,\S+$/i.test(item.data))return 'Missing or unsupported image.'
+    if(item.kind==='label'&&item.url&&!/^https:\/\/(?:www\.youtube\.com\/watch\?v=[\w-]{11}$|commons\.wikimedia\.org\/wiki\/|arxiv\.org\/abs\/)/.test(item.url))return 'Check the resource link.'
     if(item.x<0||item.y<0||item.x+item.w>1281||item.y+item.h>art.height+1)return 'An element crosses the page edge.'
   }
   for(const [i,a] of labels.entries()){

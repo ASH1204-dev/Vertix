@@ -1,3 +1,5 @@
+import {blockingIssue,reviewPage} from './quality'
+import {lecture,writeGroup} from './lesson'
 import {alignOutline,headedNotes,instruction,refine} from './story'
 import { checkScene, scene } from './scene'
 import { liveService } from '../../services/workspace'
@@ -26,8 +28,10 @@ export async function analyze(input:Input, {signal,consent,progress}:Job):Promis
     parts.push(...await liveService.presentation<Passage[]>('notes',{text},signal,consent))
   }
   if(parts.length>190 || parts.reduce((n,p)=>n+p.text.length,0)>140000)throw new Error('Reduce the combined source to 140,000 characters and 190 sections.')
-  const structured=source&&!file&&parts.length===1&&brief.language==='English'&&!/reorder|reverse order|custom outline|translate/i.test(brief.prompt)
-    ? headedNotes(parts[0].text,brief.count):undefined
+  const chapters=source&&!file?lecture(text,brief):undefined
+  if(chapters)return chapters
+  const structured=source&&!file&&parts.length>=1&&brief.language==='English'&&!/reorder|reverse order|custom outline|translate/i.test(brief.prompt)
+    ? headedNotes(text,brief.count):undefined
   if(structured)sections.push(...structured)
   const digests=new Map<string,Section>()
   if(!structured)for(const [i,p] of parts.entries()){
@@ -65,9 +69,11 @@ export async function design(outline:Outline,file:File|undefined,videos:boolean,
     throw new Error(location+' has unassigned material. Adjust the source pages or restore Auto before generating.')
   }
   if(new Set(steps.map(s=>s.heading.trim().toLowerCase())).size<steps.length)throw new Error('Give each page a distinct title before generating.')
-  for(let i=completed.length;i<steps.length;i++){
+  while(completed.length<steps.length){
+    const i=completed.length
     progress('Writing explanations · '+(i+1)+' of '+steps.length+' · '+steps[i].heading)
-    completed.push(await writeSlide(plan,steps[i],job,'',completed.map(s=>s.explanation)))
+    if(steps[i].figure&&steps[i].layout===steps[i].figure?.layout)await writeGroup(plan,steps,job,completed)
+    else completed.push(await writeSlide(plan,steps[i],job,'',completed.map(s=>s.explanation)))
   }
   progress('Preparing visuals')
   let figures=new Map<number,Picture>()
@@ -79,7 +85,7 @@ export async function design(outline:Outline,file:File|undefined,videos:boolean,
   const videoLinks=new Set<string>()
   const used=new Set<number>()
   for(const slide of slides){
-    const show=brief.images && ['Opening','Split','Feature','Concept'].includes(slide.layout)
+    const show=!slide.figure && brief.images && ['Opening','Split','Feature','Concept'].includes(slide.layout)
     if(show)for(const ref of slide.refs){
       const p=sections[ref].page
       if(figures.has(p)&&!used.has(p)){
@@ -111,18 +117,19 @@ export async function design(outline:Outline,file:File|undefined,videos:boolean,
   if(videos&&!slides.some(s=>s.video))slides[0].status=slides.find(s=>s.status)?.status||'No verified videos available'
   signal.throwIfAborted()
   progress('Checking coverage and designing pages')
-  for(const [i,slide] of slides.entries()){
-    if(slides.slice(0,i).some(s=>s.explanation===slide.explanation))slide.warning='Repeated explanation. Review before export.'
+  for(const slide of slides){
     if(!slide.explanation.trim())throw new Error('Missing explanation for '+slide.heading+'. Review the outline.')
   }
   await document.fonts.ready
   const deck:Deck={output:brief.output,theme:styles[brief.style],slides,font:'',accent:''}
   for(const [index,slide] of slides.entries()){
-    const issue=checkScene(scene(deck,slide,index,sections))
+    const issue=blockingIssue(slide)||checkScene(scene(deck,slide,index,sections))
+    const review=reviewPage(deck,index,sections)
+    if(review&&!slide.warning)slide.warning=review
     if(!issue)continue
     // Only change the composition when all of its content fits the alternate
     // layout. Never discard a chart, resource, equation or photo to make it fit.
-    if(!slide.image&&!slide.rows.length&&!slide.equation&&!slide.video&&slide.parts.length){
+    if(!slide.figure&&!slide.image&&!slide.rows.length&&!slide.equation&&!slide.video&&slide.parts.length){
       const alternate:Slide={...slide,layout:slide.layout==='Concept'?'Comparison':'Concept'}
       if(!checkScene(scene(deck,alternate,index,sections))){
         slides[index]=alternate

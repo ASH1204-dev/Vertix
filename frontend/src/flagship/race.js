@@ -389,6 +389,7 @@ export function createRace() {
 
     // Ease a portrait close-up back to the chart's exact 1600-unit grid.
     const portrait = clamp((1.24 - W / H) * 0.66)
+    const typeBoost = clamp((0.95 - W / H) * 2)
     const scale = min(W / 1600, H / 900) * (1 + portrait * (1 - ease(t, 2.42, 3.74))),
       sw = W / scale,
       sh = H / scale,
@@ -460,10 +461,10 @@ export function createRace() {
         text('fractions', 418, y + 1, 92, bone, 'i', 420, -3.5)
       })
       alpha(title * (1 - leave), () => {
-        mono('GAP AT THE LINE', 1532, 190 - 230 * portrait, 21, fade, 'right')
+        mono('GAP AT THE LINE', 1532, 190 - 230 * portrait, 21 + typeBoost * 20, fade, 'right')
         line(70, 226 - 230 * portrait, 1530, 226 - 230 * portrait, bone, 1.5)
-        mono('ILLUSTRATIVE RACE', 1528, 855 + 280 * portrait, 16, fade, 'right')
-        text('Five riders within 0.32 seconds.', 70, 855 + 280 * portrait, 26, bone, 'VSans', 440, -0.6)
+        mono('ILLUSTRATIVE RACE', 1528, 855 + 280 * portrait, 16 + typeBoost * 22, fade, 'right')
+        text('Five riders within 0.32 seconds.', 70, 855 + 280 * portrait, 26 + typeBoost * 20, bone, 'VSans', 440, -0.6)
       })
     }
     for (let i = 0; i < 5; i++) {
@@ -475,7 +476,7 @@ export function createRace() {
       let [xx, yy] = point(long, (i - 2) * lerp(170, 110, graph) + bank * 5 * sin(t * 3 + i * 1.9), bank)
       let a = (long * bank) / 1480 + theta
       let x = xp + xx * cos(theta) - yy * sin(theta),
-        y = yp + xx * sin(theta) + yy * cos(theta)
+        y = yp + xx * sin(theta) + yy * cos(theta) + graph * (i - 2) * 120 * portrait
       let intro = ease(t, 3.2 + lag * 0.51, 3.76 + lag * 0.51)
       let release = 4.42 + lag * 0.49
       let out = inv(t, release, release + 0.95)
@@ -488,13 +489,13 @@ export function createRace() {
       if (intro > 0)
         alpha(intro * departure, () => {
           let left = 70 - (1 - departure) * 122
-          mono('0' + rank[i], left, row + 7, 22, color)
-          text(surname[i], left + 62, row + 11, 33 + 17 * portrait, bone, 'VSans', 545, -1)
+          mono('0' + rank[i], left, row + 10, 22 + typeBoost * 18, color)
+          text(surname[i], left + 62 + typeBoost * 18, row + 11 + 3 * typeBoost, 33 + 20 * typeBoost + 17 * portrait, bone, 'VSans', 545, -1)
           mono(
             lag ? '+' + lag.toFixed(2) + ' s' : 'Winner',
             1530 + 70 * (1 - departure),
-            row + 10,
-            27,
+            row + 10 + 4 * typeBoost,
+            27 + 26 * typeBoost,
             i === 2 ? '#ff9369' : bone,
             'right',
           )
@@ -524,7 +525,7 @@ export function createRace() {
         )
       }
       if (graph > 0 && v > 0) {
-        let start = lerp(lerp(front - 190, 320, graph), edge, pull)
+        let start = lerp(lerp(front - 190, 320 + 145 * typeBoost, graph), edge, pull)
         let head = min(front, end)
         let target = i < 2 ? bone : i === 4 ? orange : '#879b8e'
         let lineColor = shade(color, target, pull)

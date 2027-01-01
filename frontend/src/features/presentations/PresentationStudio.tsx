@@ -70,7 +70,7 @@ function Configuration({input,update,videos,setVideos}:{input:Input;update:(p:Pa
         </select></label>
         <label>{brief.output==='guide'?'Chapters':'Slides'}<select value={brief.count} onChange={e=>patch({count:Number(e.target.value)})}>
           <option value={0}>Automatic</option>
-          {Array.from({length:20},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
+          {Array.from({length:24},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
         </select></label>
       </div>
       <details className="ps-optional">

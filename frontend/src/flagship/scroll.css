@@ -55,6 +55,17 @@ html[data-film='breakaway'] .studio-heading .deck-sample {
 .press-pin :is(.scroll-instruction, .film-skip) {
   position: absolute;
 }
+html[data-film] .film-skip {
+  top: max(env(safe-area-inset-top), clamp(12px, 3vw - 22px, 23px));
+  right: max(3.7%, env(safe-area-inset-right));
+}
+#signature.signature-gate, html[data-film] #signature.signature-product {
+  left: max(4%, env(safe-area-inset-left));
+  top: calc(env(safe-area-inset-top) + clamp(34px, 3vw, 45px));
+}
+html[data-reel='ascent']:not([data-film]) #signature.signature-gate {
+  top: calc(var(--journey-offset) + env(safe-area-inset-top) + clamp(34px, 3vw, 45px));
+}
 html[data-reel]:not([data-film]) #signature {
   top: calc(var(--journey-offset) + clamp(34px, 3vw, 45px));
 }

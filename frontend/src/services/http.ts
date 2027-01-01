@@ -156,7 +156,7 @@ export function createHttpService(baseURL: string, online?: OnlineOptions) {
 
   return {
     ...service,
-    async presentation<T>(step: 'pdf' | 'notes' | 'understand' | 'outline' | 'compose' | 'resources',
+    async presentation<T>(step: 'pdf' | 'notes' | 'understand' | 'outline' | 'compose' | 'chapters' | 'resources',
                           input: unknown, signal: AbortSignal, consent: boolean): Promise<T> {
       if (online && !consent) throw new Error('Please confirm the online processing notice.')
       const init = input instanceof File ? { method:'POST', body:input, headers:{'Content-Type':'application/pdf'} } : json(input)

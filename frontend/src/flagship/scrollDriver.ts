@@ -18,8 +18,10 @@ export function attachScroll(rail: HTMLElement, seek: (value: number) => void, s
     return extent
   }
   function update(self: ScrollTrigger) {
-    if (document.hidden || closed || previous === self.progress) return
-    previous = self.progress
+    // Mobile viewports and CSS pixels can end a fraction short of the pin.
+    const progress = extent > 1 && self.progress * extent >= extent - 1 ? 1 : self.progress
+    if (document.hidden || closed || previous === progress) return
+    previous = progress
     seek(previous)
   }
   const trigger = ScrollTrigger.create({

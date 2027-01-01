@@ -26,7 +26,12 @@ const boilerplate =
 export function headedNotes(text: string, count: number): Section[] | undefined {
   if (count < 2) return
   const sections: Section[] = []
-  for (const paragraph of text.trim().split(/\r?\n[ \t]*\r?\n/)) {
+  const raw = text.trim()
+  const marked = raw.split(/(?=^#{1,5}[ \t]+)/m)
+  const paragraphs = marked.length===count && marked.every(p=>/^#/.test(p))
+    ? marked.map(p=>p.trim()) : raw.split(/\r?\n[ \t]*\r?\n/)
+  for (const paragraph of paragraphs) {
+    if (paragraph.length>2900) return
     const [title, ...body] = paragraph.split(/\r?\n/)
     const heading = title.replace(/^#{1,5}\s+/, '').trim()
     if (
@@ -47,7 +52,7 @@ export function headedNotes(text: string, count: number): Section[] | undefined 
 // Strictly one numeric series. Treat years, signed amounts, mixed units,
 // repeated categories and prose as non-chart material.
 function series(text: string): Slide['rows'] {
-  const lines = text.trim().split(/\r?\n/).slice(1)
+  const lines = text.trim().split(/\r?\n/).slice(1).filter(line=>line.trim())
   if (lines.length < 2 || lines.length > 5) return []
   const rows: Slide['rows'] = []
   for (const line of lines) {

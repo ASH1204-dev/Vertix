@@ -33,7 +33,7 @@ WRITE = re.compile(
     rf'/documents(?:/text|/{ID}/(?:process|reviews|transform/[a-z]+))?'
     rf'|/jobs/{ID}/cancel|/transformations/(?:validate|export/[a-z]+)'
     rf'|/drafts(?:/{ID}/(?:save|rename|export/[a-z]+))?'
-    r'|/presentations/(?:pdf|notes|understand|outline|compose|resources)'
+    r'|/presentations/(?:pdf|notes|understand|outline|compose|chapters|resources)'
 )
 REMOVE = re.compile(rf'/(?:documents|drafts)/{ID}|/guest/session')
 ROUTES = {'GET': READ, 'POST': WRITE, 'DELETE': REMOVE}

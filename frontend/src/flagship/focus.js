@@ -392,7 +392,10 @@ export function createPress(stage) {
       cy = (last + H * 0.91) * 0.5 + H * 0.022
     let unit = Math.max(1, Math.min(W * 0.293, (H * 0.914 - last) * 0.912))
     arrive = fold(unit, unit, W * 0.5, cy)
-    if (W <= 710) {
+    if (H <= 540 && W > H) {
+      const size = Math.min(W * .172, Math.max(1, (H - last - 40) * 1.05))
+      arrive = fold(size, size, W * .5, (last + H - 40) / 2)
+    } else if (W <= 710) {
       let w = Math.max(1, Math.min(W * 0.52, (H - 69 - last) * 0.85)),
         y = (last + H - 66) / 2
       arrive = [

@@ -42,14 +42,15 @@ function track(stage: HTMLElement) {
 
     const t = Math.max(0, (time - .4) / .86)
     const glide = smooth(t, 0, compact ? .52 : .69)
-    const expansion = smooth(t, compact ? .43 : .39, .98)
+    // In portrait, slide past the pocket before descending into the reading position.
+    const expansion = smooth(t, compact ? .52 : .39, .98)
     const float = Math.sin(Math.PI * smooth(t, .12, 1))
     const width = compact ? 92 : 51
     const scale = (22.5 + expansion * (width - 22.5)) / width
     const x = compact
       ? 2 + 40 * glide - 38 * smooth(t, .595, .98)
       : 2 + 39.8 * glide + 4.8 * expansion
-    const y = compact ? 21 + 87.8 * smooth(t, .31, .915) : 37 - 1.8 * float
+    const y = compact ? 21 + 87.8 * smooth(t, .43, .94) : 37 - 1.8 * float
     paper.style.transform = `translate(${x}cqw, calc(${y}cqw - 50%)) perspective(160cqw) rotateY(${float * -5.5}deg) rotateZ(${float * -1.85}deg) scale(${scale})`
     contact.style.transform = `translate(${.55 + float * 1.33}cqw, ${.75 + float * 2.3}cqw) scale(${1 - .032 * float})`
     contact.style.opacity = String((.7 - .3 * float) * smooth(t, .08, .7))

@@ -1,6 +1,7 @@
 /* global document, Path2D, OffscreenCanvas */
 // One continuous survey. The contour on the vellum and the printed colour share coordinates.
-export function createSurvey(W, H) {
+export function createSurvey(W, height, stacked = false) {
+  const H = stacked ? Math.ceil(height / 2) : height
   const { PI, sin, cos, abs, max, min, ceil, round } = Math,
     TAU = 2 * PI
   const clamp = (n, a = 0, b = 1) => max(a, min(b, n))
@@ -206,6 +207,11 @@ export function createSurvey(W, H) {
   let mono = print(false),
     art = print(true)
   return (c, f, x, y, only = -1, progress = 0) => {
+    if (stacked) {
+      c.drawImage(mono, 0, 0, W, H)
+      c.drawImage(art, 0, H, W, height - H)
+      return
+    }
     let u = 0.5 - f * 0.426,
       edge = clamp(u + x * 0.013, 0.06, 0.94) * W,
       a = max(0, -f),

@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigationType } from 'react-router-dom'
 import { usePreferences } from '../hooks/Preferences'
 import type { attachScroll } from './scrollDriver'
 
@@ -47,26 +47,29 @@ function paintCue(node: HTMLElement, fraction: number) {
 export function useFilm(film: Film, enabled = true) {
   const { reduced, preferences } = usePreferences()
   const location = useLocation()
+  const navigation = useNavigationType()
   const key = location.key + '/' + film
   const [requested, play] = useState<boolean>(() =>
     Boolean(
       enabled && !reduced && !completedEntries.has(key) &&
-      (film === 'ascent' ? (!arrivedAtGateway && !location.state?.gateway) || location.state?.cinematic === film : location.state?.cinematic === film),
+      (film === 'ascent' ? (!arrivedAtGateway && !location.state?.gateway) || location.state?.cinematic === film : navigation !== 'POP' && location.state?.cinematic === film),
     ),
   )
+  const [painted, setPainted] = useState(false)
   const [arrived, setArrived] = useState(false)
   const rail = useRef<HTMLDivElement>(null)
   const driver = useRef<ReturnType<typeof attachScroll> | null>(null)
   const paint = useRef<Paint | null>(null)
   const value = useRef(0)
   const active = requested && enabled && !reduced
-  const playing = active && !arrived
+  const playing = active && !(arrived && painted)
 
   // Canvas artwork can finish loading after a visitor has already scrolled.
   const bind = useCallback(
     (render: Paint) => {
       paint.current = render
       render(filmProgress(film, value.current))
+      setPainted(true)
       return () => {
         if (paint.current === render) paint.current = null
       }
@@ -77,6 +80,7 @@ export function useFilm(film: Film, enabled = true) {
     if (film === 'ascent') arrivedAtGateway = true
     completedEntries.add(key)
     play(false)
+    setPainted(false)
     setArrived(false)
     value.current = 0
   }, [film,key])
@@ -113,6 +117,8 @@ export function useFilm(film: Film, enabled = true) {
       paint.current?.(filmProgress(film, fraction))
       paintCue(node, fraction)
     }
+    // Don't expose the destination or advance an unpainted film on a slow connection.
+    // Load the driver in parallel with the artwork and pin to the first rendered frame.
     import('./scrollDriver')
       .then(({ attachScroll }) => {
         if (!closed) driver.current = attachScroll(node, seek, preferences.motion === 'system')
@@ -154,7 +160,7 @@ export function useFilm(film: Film, enabled = true) {
     return () => {
       delete document.documentElement.dataset.film
     }
-  }, [film, playing])
-  return { active, playing, finish, bind, rail, replay, reduced, film }
+  }, [film, playing, painted])
+  return { active, playing, painted, finish, bind, rail, replay, reduced, film }
 }
 export type FilmState = ReturnType<typeof useFilm>

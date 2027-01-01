@@ -46,7 +46,7 @@ export function Breakaway({ finish, bind }: Pick<FilmState, 'finish' | 'bind'>) 
     let progress = 0,
       draw: ((f: number) => void) | undefined
     const fit = () => {
-      resolution(canvas, 2560000)
+      resolution(canvas, innerWidth < 800 ? 1680000 : 2560000)
       targets = measure(root)
       draw?.(progress)
     }
@@ -78,7 +78,8 @@ export function Breakaway({ finish, bind }: Pick<FilmState, 'finish' | 'bind'>) 
       })
     }
     arrive(0)
-    Promise.all([import('./race'), document.fonts.ready])
+    canvas.style.background = '#0d2d27'
+    Promise.all([import('./race'), document.fonts.load('500 32px VSans').catch(() => {})])
       .then(([{ createRace }]) => {
         if (!live) return
         const race = createRace()
@@ -88,6 +89,7 @@ export function Breakaway({ finish, bind }: Pick<FilmState, 'finish' | 'bind'>) 
           const t = race.duration * fraction
           c.clearRect(0, 0, canvas.width, canvas.height)
           race.draw(c, t, targets)
+          canvas.style.background = t < 4.4 ? '#0d2d27' : 'transparent'
           arrive(t)
         }
         stop = bind(draw)

@@ -89,21 +89,25 @@ async def commons(client, topic):
 
 def rank_video(item, topic, lang):
     snippet = item['snippet']
-    if (item['status'].get('privacyStatus') != 'public' or item['status'].get('uploadStatus') != 'processed'
+    if (not VIDEO.fullmatch(item.get('id', '')) or item['status'].get('privacyStatus') != 'public' or item['status'].get('uploadStatus') != 'processed'
             or snippet.get('liveBroadcastContent', 'none') != 'none'):
         return None
     duration = re.fullmatch(r'PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?', item['contentDetails'].get('duration', ''))
-    clock = ''
-    if duration:
-        h, m, s = (int(n or 0) for n in duration.groups())
-        if not 60 <= 3600*h + 60*m + s <= 5400:
-            return None
-        clock = (f'{h}:' if h else '') + f'{m:02}:{s:02}'
+    if not duration:
+        return None
+    h, m, s = (int(n or 0) for n in duration.groups())
+    if not 60 <= 3600*h + 60*m + s <= 5400:
+        return None
+    clock = (f'{h}:' if h else '') + f'{m:02}:{s:02}'
     title = clean(snippet['title'])
     channel = clean(snippet['channelTitle'])
     language = snippet.get('defaultAudioLanguage', snippet.get('defaultLanguage', ''))[:2]
     words = terms(topic) - {'explained','basics','introduction','overview','tutorial'}
-    common = words & terms(title)
+    title_words = terms(title)
+    common = words & title_words
+    required = words & {'masked', 'causal', 'positional', 'query', 'key', 'value', 'multi', 'head', 'architecture'}
+    if not required <= title_words:
+        return None
     if (not common or len(common) < len(words) * .5 or len(title) > 110 or len(channel) > 90 or
             (language and language != lang)):
         return None

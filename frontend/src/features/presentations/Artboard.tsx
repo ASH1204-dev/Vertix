@@ -5,6 +5,7 @@ export function Artboard({art, edit, miniature=false}:{art:Scene;edit?:(field:Fi
     <rect width="1280" height={art.height} fill={art.background}/>
     {art.items.map((item,i)=>{
       const {x,y,w,h}=item
+      if(item.kind==='stroke')return <polyline key={i} points={item.points.map(p=>p.join(',')).join(' ')} stroke={item.color} strokeWidth={item.weight} fill="none" strokeLinejoin="round"/>
       if(item.kind==='photo')return <image key={i} href={item.data} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid meet"><title>{item.alt}</title></image>
       if(item.kind==='ellipse')return <ellipse key={i} cx={x+w/2} cy={y+h/2} rx={w/2} ry={h/2} fill={item.color}/>
       if(item.kind==='label'){

@@ -5,6 +5,7 @@ import {ensureGuest, guestMode} from '../../services/guest'
 import {LightSwitch} from '../../components/LightSwitch'
 import {Artboard} from './Artboard'
 import {writeSlide} from './generation'
+import {blockingIssue,reviewPage,validVideo} from './quality'
 import {scene,checkScene} from './scene'
 import type {Field} from './scene'
 import {blank, layouts, movieText, themes} from './model'
@@ -92,6 +93,7 @@ export function Editor({initial,plan,consent,reset}:Props){
   }
   const sections=plan.sections
   const art=scene(deck,s,index,sections)
+  const issue=blockingIssue(s)||checkScene(art)||s.warning||reviewPage(deck,index,sections)
   const editing=art.items.find(i=>i.kind==='label'&&i.field&&i.field===field)
   function valueOf(key:Field){
     if(key.startsWith('part'))return s.parts[Number(key.slice(4))]||''
@@ -209,7 +211,7 @@ export function Editor({initial,plan,consent,reset}:Props){
       <Check size={15}/>{sample?'Synthetic example · ':''}{count} {deck.output==='guide'?'chapters':'slides'} · Session only {notices.length>0?' · '+notices.join(' · '):''}</>}</div>
     <main className="ps-grid" data-rail={rail} data-inspector={inspector} aria-busy={!!busy}>
       <aside className="ps-rail" id="slides" hidden={!rail} inert={!!busy||show}>
-        <div className="ps-toolbar"><b>Slides</b><button aria-label="Add slide" disabled={count===20} onClick={()=>insert(blank())}><Plus size={18}/></button></div>
+        <div className="ps-toolbar"><b>Slides</b><button aria-label="Add slide" disabled={count>=24} onClick={()=>insert(blank())}><Plus size={18}/></button></div>
         <div className="ps-thumbs">{slides.map((item,i)=>
           <button key={i} aria-current={i===index} aria-label={'Slide '+(i+1)+' '+item.heading} onClick={()=>go(i)}>
             <span>{i+1}</span><Artboard miniature art={scene(deck,item,i,sections)}/></button>)}</div>
@@ -221,7 +223,7 @@ export function Editor({initial,plan,consent,reset}:Props){
           <button ref={inspectButton} className="ps-toggle" aria-expanded={inspector} aria-controls="inspector" onClick={()=>setInspector(!inspector)}>Edit &amp; design</button>
           <button aria-label="Move up" disabled={!index} onClick={()=>move(index-1)}><ArrowUp size={17}/></button>
           <button aria-label="Move down" disabled={index===count-1} onClick={()=>move(index+1)}><ArrowDown size={17}/></button>
-          <button aria-label="Duplicate slide" disabled={count===20} onClick={()=>insert({...s})}><Copy size={16}/></button>
+          <button aria-label="Duplicate slide" disabled={count>=24} onClick={()=>insert({...s})}><Copy size={16}/></button>
           <button aria-label="Delete slide" disabled={count===1} onClick={()=>commit({slides:slides.filter((_,i)=>i!==index)},Math.min(index,count-2))}><Trash2 size={17}/></button>
         </div>
         <div ref={stage} className={'ps-stage'+(show?' ps-show':'')} inert={!!busy}>
@@ -254,7 +256,7 @@ export function Editor({initial,plan,consent,reset}:Props){
         }}><ArrowLeft size={16}/> Back to slide</button>
         <h2>Slide {index+1}</h2>
         <p className="slide-context">{s.layout} · {s.heading}</p>
-        {(checkScene(art)||s.warning)&&<p className="ps-warning" role="alert">{checkScene(art)||s.warning}</p>}
+        {issue&&<p className="ps-warning" role="alert">{issue}</p>}
         {s.objective&&<p>{s.objective}</p>}
         <ContentFields key={index+'-'+JSON.stringify([s.heading,s.explanation,s.parts,s.details,s.notes,s.question,s.answer])} slide={s} guide={deck.output==='guide'} save={update}/>
         <label>Apply design to<select value={scope} onChange={e=>{setScope(e.target.value);setTargets([index])}}>
@@ -271,7 +273,7 @@ export function Editor({initial,plan,consent,reset}:Props){
           <label>Accent<input type="color" value={style.accent||themes[style.theme][2]} onChange={e=>applyStyle({accent:e.target.value})}/></label></div>
         </fieldset>
         <p className="ps-scope-note">Layout, content and media affect slide {index+1} only.</p>
-        <label>Layout<select value={s.layout} onChange={e=>update({layout:e.target.value as Layout})}>
+        <label>Layout<select value={s.layout} onChange={e=>update({layout:e.target.value as Layout,figure:undefined})}>
           {layouts.map(l=><option key={l} disabled={disabled(l)}>{l}</option>)}</select></label>
         <label className="button"><ImagePlus size={16}/>{s.image?'Replace image':'Add image'}
           <input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={e=>{
@@ -279,7 +281,7 @@ export function Editor({initial,plan,consent,reset}:Props){
             if(file)void run('Reading image',async signal=>{
               const image=await (await import('./pictures')).replacement(file)
               signal.throwIfAborted()
-              update({image,layout:['Feature','Opening'].includes(s.layout)?s.layout:'Split'})
+              update({image,figure:undefined,layout:['Feature','Opening'].includes(s.layout)?s.layout:'Split'})
             })
           }}/></label>
         {s.image&&<button className="text-link" onClick={()=>update({image:null,layout:'Concept'})}>Remove image</button>}
@@ -291,7 +293,7 @@ export function Editor({initial,plan,consent,reset}:Props){
             <p key={i}><strong>{sections[i].page?'PDF p. '+sections[i].page:'Pasted notes'}{sections[i].ocr?' · OCR':''}</strong><br/>{sections[i].text}</p>)}
           {s.image?.url&&<a href={s.image.url} target="_blank" rel="noreferrer">{s.image.credit}</a>}
         </details>
-        {s.video&&<details open><summary>Further learning</summary><a href={s.video.url} target="_blank" className="ps-media" rel="noreferrer">{s.video.thumbnail&&<img src={s.video.thumbnail} alt="" referrerPolicy="no-referrer"/>}{movieText(s.video)}</a></details>}
+        {s.video&&validVideo(s.video.url)&&<details open><summary>Further learning</summary><a href={s.video.url} target="_blank" className="ps-media" rel="noreferrer">{s.video.thumbnail&&<img src={s.video.thumbnail} alt="" referrerPolicy="no-referrer"/>}{movieText(s.video)}</a></details>}
         {!sample&&<><label>Revise with AI<input maxLength={160} value={direction} onChange={e=>setDirection(e.target.value)} placeholder="Use a simpler example"/></label>
         <button className="button" onClick={()=>void run('Regenerating slide',async signal=>{
           if(!await ensureGuest('studio') || signal.aborted)return

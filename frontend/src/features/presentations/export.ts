@@ -1,3 +1,4 @@
+import {blockingIssue} from './quality'
 import type {Deck,Section} from './model'
 import {plain,citations,movieText} from './model'
 import {checkScene,scene} from './scene'
@@ -26,7 +27,12 @@ async function powerPoint(deck:Deck,sections:Section[],signal:AbortSignal){
     for(const item of art.items){
       const {x,y,w,h}=item
       const box={x:x/96,y:y/96,w:w/96,h:h/96}
-      if(item.kind==='label'){
+      if(item.kind==='stroke'){
+        // pptxgenjs exposes custom geometry at runtime but omits it from its string union.
+        slide.addShape('custGeom' as Parameters<typeof slide.addShape>[0],{...box,objectName:'Diagram path',
+          points:item.points.map(([a,b])=>({x:(a-x)/96,y:(b-y)/96})),
+          fill:{transparency:100},line:{width:item.weight*px,color:color(item.color)}})
+      }else if(item.kind==='label'){
         const hyperlink=item.url?{url:item.url}:undefined
         slide.addText(item.lines.join('\n'),{
           ...box,objectName:item.field||'Caption',fontSize:item.size*px,fontFace:item.font,bold:item.bold,
@@ -53,6 +59,15 @@ async function powerPoint(deck:Deck,sections:Section[],signal:AbortSignal){
 async function pdfFile(deck:Deck,sections:Section[],signal:AbortSignal){
   const {PDFDocument,PDFName,PDFString,StandardFonts,rgb}=await import('pdf-lib')
   const pdf=await PDFDocument.create()
+  const mathFont=async()=>{
+    const [{default:kit},{default:url}]=await Promise.all([
+      import('@pdf-lib/fontkit'),import('../../assets/math/NotoSansMath-Regular.ttf?url')])
+    pdf.registerFontkit(kit)
+    const response=await fetch(url)
+    if(!response.ok)throw new Error('The mathematics font did not load. Retry export.')
+    return pdf.embedFont(await response.arrayBuffer(),{subset:true})
+  }
+  let symbols:Awaited<ReturnType<typeof mathFont>>|undefined
   pdf.setTitle(deck.slides[0].heading)
   const fonts=await Promise.all([StandardFonts.Helvetica,StandardFonts.HelveticaBold,StandardFonts.TimesRoman,StandardFonts.Courier,StandardFonts.TimesRomanBold,StandardFonts.CourierBold].map(f=>pdf.embedFont(f)))
   const ink=(c:string)=>rgb(parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255)
@@ -64,22 +79,42 @@ async function pdfFile(deck:Deck,sections:Section[],signal:AbortSignal){
     for(const item of art.items){
       const {x,y,w,h}=item
       const box={x:x*px,y:(art.height-y-h)*px,width:w*px,height:h*px}
-      if(item.kind==='photo'){
+      if(item.kind==='stroke'){
+        const d=item.points.map(([a,b],n)=>(n?'L':'M')+(a*px)+' '+(b*px)).join(' ')
+        page.drawSvgPath(d,{x:0,y:art.height*px,borderColor:ink(item.color),borderWidth:item.weight*px})
+      }else if(item.kind==='photo'){
         const jpg=await pdf.embedJpg(item.data)
         const b=fit(item,jpg.width,jpg.height)
         page.drawImage(jpg,{x:b.x*px,y:(art.height-b.y-b.h)*px,width:b.w*px,height:b.h*px})
       }else if(item.kind==='label'){
         const font=fonts[item.font==='Georgia'?(item.bold?4:2):item.font==='Consolas'?(item.bold?5:3):(item.bold?1:0)]
-        for(const [j,line] of item.lines.entries()){
+        for(const [j,raw] of item.lines.entries()){
+          const line=raw.replace(/[‐‑]/g,'-')
           const baseline=y+item.size*(.93+j*1.19)
+          const pieces=line.split(/([√∑∞≈−→←≤≥∈∝πλ×÷⋅·]+)/u).filter(Boolean)
+          if(pieces.length>1||/[√∑∞≈−→←≤≥∈∝πλ]/u.test(line)){
+            symbols??=await mathFont()
+            const runs=pieces.map(text=>({text,f:/[√∑∞≈−→←≤≥∈∝πλ]/u.test(text)?symbols!:font}))
+            let width=0
+            try{width=runs.reduce((n,r)=>n+r.f.widthOfTextAtSize(r.text,1),0)}catch{/* Use raster fallback below. */}
+            if(width&&runs.every(r=>r.f===font||Array.from(r.text).every(c=>r.f.getCharacterSet().includes(c.codePointAt(0)!)))){
+              let left=x*px
+              const size=Math.min(item.size,w/width)*px
+              for(const {text,f} of runs){
+                page.drawText(text,{x:left,y:(art.height-baseline)*px,font:f,size,color:ink(item.color)})
+                left+=f.widthOfTextAtSize(text,size)
+              }
+              continue
+            }
+          }
           let vector=false
           try{vector=font.widthOfTextAtSize(line,item.size)>0 && (item.font==='Arial'||item.font==='Georgia'||item.font==='Consolas')}catch{/* Rasterize only unsupported glyph runs. */}
           if(vector)page.drawText(line,{x:x*px,y:(art.height-baseline)*px,font,size:Math.min(item.size,w/font.widthOfTextAtSize(line,1))*px,color:ink(item.color)})
           else{
             const canvas=document.createElement('canvas'),height=item.size*1.4
-            canvas.width=Math.ceil(w*2);canvas.height=Math.ceil(height*2)
+            canvas.width=Math.ceil(w*3);canvas.height=Math.ceil(height*3)
             const ctx=canvas.getContext('2d')!
-            ctx.scale(2,2)
+            ctx.scale(3,3)
             ctx.font=(item.bold?'bold ':'')+item.size+'px '+item.font
             ctx.fillStyle=item.color
             ctx.fillText(line,0,item.size,w)
@@ -104,7 +139,7 @@ async function pdfFile(deck:Deck,sections:Section[],signal:AbortSignal){
 export async function exportDeck(deck:Deck,sections:Section[],kind:'PDF'|'PPTX',signal:AbortSignal){
   await document.fonts.ready
   deck.slides.forEach((s,i)=>{
-    const problem=checkScene(scene(deck,s,i,sections))
+    const problem=blockingIssue(s)||checkScene(scene(deck,s,i,sections))
     if(problem)throw new Error('Page '+(i+1)+'. '+problem)
   })
   return kind==='PDF'?pdfFile(deck,sections,signal):powerPoint(deck,sections,signal)

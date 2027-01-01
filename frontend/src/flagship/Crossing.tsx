@@ -6,6 +6,8 @@ import { Playback } from './Signature'
 import { ease, resolution, useFilm } from './motion'
 import './crossing.css'
 
+const portrait = '(orientation: portrait) and (max-width: 1024px)'
+
 export default function Crossing() {
   const state = useFilm('ascent')
   const { playing, active, bind, reduced, finish } = state
@@ -47,8 +49,13 @@ export default function Crossing() {
       if (!frame && !document.hidden) frame = requestAnimationFrame(draw)
     }
     function resize() {
-      resolution(sheet)
-      paint = createSurvey(sheet.width, sheet.height)
+      const stacked = matchMedia(portrait).matches
+      if (stacked) {
+        point.current = { x: 0, y: 0, side: 0 }
+        x = y = f = 0
+      }
+      resolution(sheet, stacked ? 1792000 : undefined)
+      paint = createSurvey(sheet.width, sheet.height, stacked)
       paint(c!, f, x, y)
     }
     resize()
@@ -87,11 +94,11 @@ export default function Crossing() {
       scale = 1,
       settled = false
     function resize() {
-      resolution(city, 2560000)
+      resolution(city, matchMedia(portrait).matches ? 1700000 : 2560000)
       settled = false
-      scale = Math.min(innerWidth * 0.5, innerHeight * 0.79) / mark.offsetWidth
+      scale = Math.min(innerWidth * (innerWidth < innerHeight ? 0.7 : 0.5), innerHeight * 0.79) / mark.offsetWidth
       sx = (innerWidth - mark.offsetWidth * scale) * 0.5 - mark.offsetLeft
-      sy = innerHeight * 0.486 - Math.max(34, Math.min(45, innerWidth * 0.03))
+      sy = innerHeight * 0.486 - parseFloat(getComputedStyle(mark).top)
       draw?.(progress)
     }
     mark.style.visibility = 'hidden'
@@ -143,6 +150,7 @@ export default function Crossing() {
   }, [active, finish, bind])
 
   function aim(side: number, x: number, y: number) {
+    if (matchMedia(portrait).matches || matchMedia('(hover: none)').matches) return
     point.current = { side, x, y }
     refresh.current()
   }
@@ -160,12 +168,12 @@ export default function Crossing() {
                 className="destination"
                 to={i ? '/presentations' : '/workspace/new'}
                 state={{ cinematic: i ? 'breakaway' : 'focus' }}
-                viewTransition={!reduced}
+                viewTransition={!reduced && !matchMedia('(hover: none)').matches}
                 onPointerMove={(e) =>
                   aim(side, (2 * e.clientX) / innerWidth - 1, (2 * e.clientY) / innerHeight - 1)
                 }
                 onPointerDown={(e) =>
-                  aim(side, (2 * e.clientX) / innerWidth - 1, (2 * e.clientY) / innerHeight - 1)
+                  e.pointerType !== 'touch' && aim(side, (2 * e.clientX) / innerWidth - 1, (2 * e.clientY) / innerHeight - 1)
                 }
                 onFocus={() => aim(side, side * 0.43, 0)}
                 onBlur={() => aim(0, 0, 0)}

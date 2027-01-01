@@ -1,39 +1,56 @@
-<img src="frontend/public/vertix.svg" width="48" height="48" alt="Vertix brand mark">
-
 # Vertix
 
 **Make sense of any document.**
 
-Vertix is a local-first document transformation studio. Give it a PDF, a scan, an image, or a block of messy notes. It extracts what it can, shows the source evidence, and turns the result into an editable document you can review, save, and export.
+[Open Vertix](https://vertix-woad.vercel.app/) · [Document Extraction](https://vertix-woad.vercel.app/workspace/new) · [Presentation Studio](https://vertix-woad.vercel.app/presentations) · [Workspace](https://vertix-woad.vercel.app/workspace)
 
-[Product](#from-source-to-document) · [Screenshots](#screenshots) · [Run locally](#run-locally) · [Architecture](#architecture) · [Verification](#verification) · [Roadmap](#limits-and-roadmap)
+Vertix helps you check what a source says and turn it into something you can use. Compare an invoice total with the exact passage it came from, turn notes into a draft agreement, or prepare an illustrated lecture from a PDF. Review the output before sharing it.
 
-[![Vertix Bauhaus homepage with geometric artwork and document intake controls](docs/screenshots/bauhaus-homepage.png)](docs/screenshots/bauhaus-homepage.png)
+## Choose a workflow
 
-## From source to document
+| Tool | What you can do | Take away |
+| --- | --- | --- |
+| Document Extraction | Upload a PDF, image or text. Inspect OCR and source evidence, correct fields, check validation findings and record a human review. | JSON or CSV |
+| [Transform](https://vertix-woad.vercel.app/workspace/transform) | Create an invoice, receipt, contract draft, statement or report. Add fields, rows or columns and check calculated amounts against the preview. | PDF, DOCX, CSV, JSON, TXT, PNG or JPEG |
+| Presentation Studio | Supply a topic, notes or PDF. Review the outline, edit slide text and layouts, and optionally request educational YouTube links for selected public topics. | Widescreen deck or portrait study guide in PDF or editable PPTX |
+| Workspace | Reopen documents, inspect review history and manage saved document drafts with revision checks. | Private account workspace online or a local SQLite library |
 
-Copying details from a scan or untidy PDF into a fresh document creates two jobs. Someone has to recover the information and then check that the new document still agrees with the original. A missing name, a misread number, or a currency mismatch can survive both steps.
+On a phone, swipe up through the opening or tap **Skip**. Choose either landscape in the stacked gateway. Each product has its own replay control. Reduced motion opens the working interface directly. The sample documents and Alpine lakes deck use labeled synthetic data.
 
-Vertix keeps the original, extracted evidence, and editable result in one workspace. Use the suggested values as a starting point, fill missing fields, and inspect the validation findings before export. Add fields, table rows, or columns when a template needs to fit the document at hand. Drafts save automatically and can be reopened from local history after a refresh or restart.
+### Where your work lives
 
-| Output | What you can make |
-| --- | --- |
-| **Invoice** | Build an invoice from order notes or an existing source. Edit parties and line items, with decimal calculations for discounts, tax, and total due. |
-| **Receipt** | Organize a purchase around its merchant, items, and amount. Confirm payment status from the source or supply it during review. |
-| **Contract draft** | Assemble named parties, scope, terms, and deliverables into a draft with signature placeholders for later review. |
-| **Statement** | Organize dated debit and credit entries and reconcile the running balance against the opening balance. |
-| **Report** | Turn notes or findings into a structured report, with editable sections and a supporting-data table. |
+- **Guest** — Temporary online processing for 30 minutes, subject to capacity and quotas. Server restarts can end a visit earlier. Download results before leaving. Signing in starts a separate private workspace.
+- **Signed in** — Supabase Auth identifies the account. The API uses owner-scoped PostgreSQL access and private Storage for document sources. Document drafts support autosave and conflict detection.
+- **Local** — FastAPI, SQLite, Tesseract and Ollama can process documents on your computer. Optional external media lookups require a connection.
+- **Presentation editing** is session-only in every mode. Export before refreshing or closing the page.
 
-### A typical workflow
+## Architecture
 
-1. **Add a source.** Upload a PDF, PNG, JPEG, or UTF-8 text file, or paste text. Vertix reads embedded PDF text and uses Tesseract for scans and images.
-2. **Choose what to make.** Pick a transformation mode, or start with a blank template. Local Ollama inference proposes values. The extraction pipeline checks field candidates against source text and preserves supporting excerpts.
-3. **Review and edit.** Switch between the original source, extracted information, and generated preview. Missing values remain editable, and the backend recalculates dependent amounts with deterministic decimal arithmetic.
-4. **Save and export.** Wait for the **Saved** indicator. Search, filter, rename, duplicate, or remove drafts in **Document history**. Download **PDF, DOCX, CSV, JSON, TXT, PNG, or JPEG**. Image exports use the selected page.
+```mermaid
+flowchart TB
+    Browser["React + TypeScript · Vite"] -->|documents| API["FastAPI"]
+    Browser -->|online authentication| Auth["Supabase Auth"]
+    API -->|verify account| Auth
+    API --> Parse["PDF / images / text · Tesseract OCR"]
+    Parse --> Model["Ollama locally · Groq online"]
+    Model --> Review["Evidence, validation and corrections"]
+    Review --> Draft["Transformation schemas and deterministic calculations"]
+    Draft --> Files["Document export renderers"]
+    API -->|local| SQLite["SQLite and local files"]
+    API -->|signed in| Private["PostgreSQL with RLS and private Storage"]
+    API -->|guest| Temp["Isolated temporary workspace"]
+    Browser -->|brief and source| Plan["Studio analysis and outline"]
+    Plan -->|model requests| API
+    Plan --> Scene["Scene layout, diagrams and quality checks"]
+    Scene --> Editor["SVG editor"]
+    Editor --> Export["pdf-lib + fontkit · PptxGenJS"]
+```
 
-## Screenshots
+The browser renders the gateway and films using Canvas, SVG, GSAP ScrollTrigger and Lenis. Native touch scrolling drives the same progress as the desktop wheel. Readers and editing surfaces keep their own scrolling.
 
-The screenshots show the running application with a synthetic print order. The invoice editor shows a manually completed address alongside extracted values and the generated preview.
+## Earlier local workspace screenshots
+
+The screenshots show an earlier application with a synthetic print order. The invoice editor shows a manually completed address alongside extracted values and the generated preview.
 
 | Source and output selection | Invoice editor |
 | --- | --- |
@@ -47,34 +64,6 @@ The screenshots show the running application with a synthetic print order. The i
 </details>
 
 The interface uses warm paper surfaces, geometric navigation, and editorial typography. Anime.js, GSAP, and Lenis coordinate motion. The document reader keeps native scrolling, keyboard controls, and reduced-motion support. [Design system](DESIGN_SYSTEM.md)
-
-## Architecture
-
-```mermaid
-flowchart LR
-    UI["React workspace"] --> API["FastAPI on loopback"]
-    API --> Worker["Local processing worker"]
-    Worker --> Parser["Document parsing and Tesseract OCR"]
-    Worker --> Model["Ollama structured inference"]
-    Worker --> Engine["Templates, validation and calculations"]
-    API <--> Store[("SQLite and original files")]
-    Engine --> Store
-    API --> Export["Preview and seven export formats"]
-    UI -.-> Auth["Optional Supabase Auth"]
-    API -.-> Copies["Optional private original-file and review copies"]
-```
-
-| Layer | Stack |
-| --- | --- |
-| Interface | React, TypeScript, Vite, PDF.js, Anime.js, GSAP, Lenis |
-| Local services | FastAPI, Pydantic, Uvicorn, SQLite |
-| Parsing and extraction | pypdf, pdfplumber, PDFium, Tesseract, Ollama |
-| Rendering | ReportLab, python-docx, PDFium, Pillow |
-| Optional accounts and cloud copies | Supabase Auth, Postgres row-level security, private Storage |
-
-The core workflow runs on the local machine after dependencies and the model have been installed. Optional cloud copies cover supported originals and saved reviews with explicit consent. Transformation drafts and revision history stay in SQLite. [Architecture and data flows](docs/architecture.md) · [API contract](API_CONTRACT.md)
-
-The separate Online Mode implementation uses Render, Vercel, Supabase and Groq. It stores account-scoped hosted drafts and revisions in PostgreSQL. Deployment, account verification and live Groq testing are still pending. [Online Mode setup and boundaries](docs/online-mode.md)
 
 ## Run locally
 
@@ -113,48 +102,34 @@ Standard local startup uses the defaults. Copy an example file when you need an 
 | [Frontend example](frontend/.env.example) → `frontend/.env.local` | `VITE_API_BASE_URL` defaults to `http://127.0.0.1:8000/api/v1`. `VITE_WORKSPACE_MODE=demo` enables browser-only examples. |
 | Optional Supabase | Set `VERTIX_SUPABASE_URL` and `VERTIX_SUPABASE_PUBLISHABLE_KEY` on the backend, and `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on the frontend. Use the project HTTPS URL and a publishable key. See [Supabase setup](SUPABASE_SETUP.md). |
 
-## Security and privacy
+### Hosted configuration
 
-- FastAPI and Ollama use loopback for the local workflow. The OS account controls access to the database and original files. Use this configuration on a trusted personal workstation.
-- Uploaded content is treated as untrusted evidence. Intake checks signatures and MIME types and applies file, page, image, and inference limits. Review extracted values against the source before use.
-- Cloud copies require user consent and a confirmed account. The private bucket and database use owner-scoped policies. Browser auth sessions stay in memory, and environment overrides are excluded from Git. [Security audit](SECURITY_AUDIT.md)
+The frontend is a Vercel Vite project rooted at `frontend/` with `npm ci`, `npm run build` and `dist`. The existing Render service uses the [backend Dockerfile](backend/Dockerfile) and [health endpoint](https://vertix-api-xl1q.onrender.com/api/v1/health). The services run separately.
+
+Use `VITE_WORKSPACE_MODE=online`, the public HTTPS API base ending in `/api/v1`, and only the public Supabase URL and publishable key in the browser. See the [server example](backend/.env.online.example) for the exact backend variables. Keep the database URL, Storage secret, Groq key and optional `YOUTUBE_API_KEY` on the server. Match the frontend origin exactly and allow the login and reset-password callback paths in Auth. Preview services sharing the database must enable `VERTIX_PREVIEW_MODE` to avoid taking production jobs. Keep it off on the production worker.
+
+## Safety and limits
+
+- Use non-sensitive material you have permission to process. Online AI analysis sends content to Groq after consent. Public topic searches may go to external media providers. A guest workspace does not guarantee immediate deletion by downstream providers.
+- Online document intake is capped at 3 MiB, 12 pages, 8 megapixels and 12,000 text characters. Studio has separate source limits. Processing time depends on scans, the amount of text and free-tier capacity. A sleeping service may need time to start.
+- Check OCR, generated claims, numbers and external links. Review modes flag common problems but cannot certify accuracy. Unsigned agreements remain drafts. Technical figures depend on the input and supported layouts. PowerPoint font substitution may change wrapping.
+- The local API is for a trusted workstation. Keep it on loopback. Authentication, temporary sessions and example data are separate. See [Supabase setup](SUPABASE_SETUP.md) and the [API contract](API_CONTRACT.md) for implementation background.
 
 ## Verification
 
-These results come from the Phase 8 audit. The live runs used synthetic sources and a disposable local database. [Full test results and performance measurements](SECURITY_AUDIT.md)
-
-| Check | Observed result |
-| --- | --- |
-| Backend and frontend unit tests | 36 pytest cases and 15 Vitest cases passed |
-| Static checks | TypeScript, ESLint, and the production build passed |
-| Browser tests | 23 demo and layout tests plus 11 live Chromium tests passed |
-| Live API and persistence | Exercised 36 OpenAPI operations, all five transformations, seven export formats, and draft recovery after restarting FastAPI |
-| Supabase | Five local SQL test groups passed. Hosted RLS and signed-out rejection were checked. Successful hosted workflows with two authenticated accounts remain unverified. |
-
-Run the local checks in PowerShell from the project root.
+From the repository root on Windows with the local dependencies installed, run the following checks.
 
 ```powershell
-Push-Location backend
-.\.venv\Scripts\python.exe -m pytest -q
-Pop-Location
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests -q
 Push-Location frontend
-npm.cmd run typecheck
-npm.cmd run lint
-npm.cmd test
-npm.cmd run build
-npx.cmd playwright install chromium
-npm.cmd run test:e2e
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm run test:e2e -- --config=playwright.online.config.ts
 Pop-Location
 ```
 
-For the live browser checks and synthetic source fixtures, see [integration verification](INTEGRATION_REPORT.md#reproduce-the-live-browser-checks).
-
-## Limits and roadmap
-
-- **Local workflow.** The default input cap is 10 MiB and 25 PDF pages. Low-quality scans and unusual layouts can require manual correction. The 25-page audit sample took about 101 seconds on the test machine. Accuracy on actual handwriting and other OCR languages remains unmeasured.
-- **Hosted verification.** Complete confirmation and recovery email checks, then verify private upload, download, and deletion with two authorized hosted accounts.
-- **Hosted drafts.** Verify revision conflicts and account isolation in a deployed private preview before opening access. Automatic transfer of Local Mode drafts into Online Mode remains future work.
-- **Extraction quality.** Expand the reproducible evaluation corpus and measure field accuracy by document type and input quality. The current Evaluation charts use labeled examples.
-- **Deployment.** Public multi-user hosting needs authenticated ownership for server-side sources and drafts, plus resource isolation and storage quotas.
-
-[Browse the technical documentation](docs/architecture.md) · [Read the security audit](SECURITY_AUDIT.md)
+Browser fixtures exercise the editor, gateway, document review and online error paths without spending AI quota. Live provider checks are separate. PostgreSQL integration tests require a disposable migrated database via `VERTIX_TEST_HOSTED_DSN`. Never point test fixtures at a production database.

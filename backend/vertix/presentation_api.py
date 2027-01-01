@@ -6,6 +6,7 @@ from time import monotonic
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
+from .chapters import Batch, Lesson, chapters
 from .errors import VertixError
 from .jobs import CONSENT_VERSION
 from .parsing import file_type
@@ -116,6 +117,11 @@ async def outline(request: Request, item: Plan) -> list[Step]:
 @router.post('/compose')
 async def write(request: Request, item: Compose) -> Slide:
     return await operation(request, compose, item)
+
+
+@router.post('/chapters')
+async def lesson_group(request: Request, item: Batch) -> list[Lesson]:
+    return await operation(request, chapters, item)
 
 
 @router.post('/resources')
